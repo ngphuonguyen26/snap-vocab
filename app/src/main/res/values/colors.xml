@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Brand colors -->
+    <color name="sv_primary">#087F73</color>
+    <color name="sv_primary_dark">#075E55</color>
+
+    <!-- Background -->
+    <color name="sv_background">#F7F9F5</color>
+    <color name="sv_surface">#FFFFFF</color>
+
+    <!-- Text -->
+    <color name="sv_text_primary">#193F39</color>
+    <color name="sv_text_secondary">#718780</color>
+
+    <!-- Supporting colors -->
+    <color name="sv_mint">#E3F3ED</color>
+    <color name="sv_warning">#FFF0CC</color>
+    <color name="sv_danger">#C94F49</color>
+    <color name="sv_border">#E2EAE5</color>
+
+    <!-- Basic -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+</resources>
