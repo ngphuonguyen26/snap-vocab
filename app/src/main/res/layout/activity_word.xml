@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/txtDeckTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Vocabulary"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:paddingBottom="12dp" />
+
+    <EditText
+        android:id="@+id/edtEnglishWord"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="English word"
+        android:inputType="textCapSentences" />
+
+    <EditText
+        android:id="@+id/edtIpa"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="IPA pronunciation" />
+
+    <EditText
+        android:id="@+id/edtVietnameseMeaning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Vietnamese meaning" />
+
+    <EditText
+        android:id="@+id/edtExampleEnglish"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="English example" />
+
+    <EditText
+        android:id="@+id/edtExampleVietnamese"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Vietnamese example" />
+
+    <Button
+        android:id="@+id/btnAddWord"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add Word" />
+
+
+    <EditText
+        android:id="@+id/edtSearchWord"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Search English or Vietnamese..."
+        android:inputType="text" />
+
+    <Button
+        android:id="@+id/btnOpenFlashcard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Study Flashcards"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnOpenQuiz"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Take a Quiz"
+        android:layout_marginBottom="12dp" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvWords"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingTop="12dp" />
+
+</LinearLayout>
