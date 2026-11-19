@@ -1,4 +1,3 @@
-
 package com.finalexam.snapvocab.data.local
 
 import androidx.room.Database
@@ -13,7 +12,8 @@ import com.finalexam.snapvocab.data.local.entity.WordEntity
         DeckEntity::class,
         WordEntity::class
     ],
-    version = 1,
+    // v2: thêm cột isLearned, createdAt cho bảng words
+    version = 2,
     exportSchema = false
 )
 abstract class SnapVocabDatabase : RoomDatabase() {

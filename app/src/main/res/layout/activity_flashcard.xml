@@ -1,68 +1,269 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="24dp"
-    android:background="#F5F6FA">
+    android:background="@color/sv_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/txtFlashcardProgress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Card 1 / 10"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="#333333"
-        android:layout_marginBottom="24dp" />
-
-    <TextView
-        android:id="@+id/txtFlashcardWord"
-        android:layout_width="match_parent"
-        android:layout_height="220dp"
-        android:background="#FFFFFF"
-        android:gravity="center"
-        android:padding="20dp"
-        android:text="Apple"
-        android:textSize="32sp"
-        android:textStyle="bold"
-        android:textColor="#263B80"
-        android:elevation="4dp"
-        android:clickable="true"
-        android:focusable="true" />
-
-    <TextView
-        android:id="@+id/txtFlashcardHint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Tap the card to reveal meaning"
-        android:textSize="14sp"
-        android:textColor="#777777"
-        android:layout_marginTop="16dp" />
+    <include
+        android:id="@+id/header"
+        layout="@layout/view_header" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="32dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingBottom="12dp">
 
-        <Button
-            android:id="@+id/btnPreviousCard"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/layoutProgress"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Previous" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btnNextCard"
-            android:layout_width="0dp"
+            <TextView
+                android:id="@+id/txtFlashcardProgress"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/sv_text_primary"
+                android:textStyle="bold"
+                tools:text="Thẻ 1 / 10" />
+
+            <TextView
+                android:id="@+id/txtLearnedCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/sv_primary"
+                android:textStyle="bold"
+                tools:text="Đã thuộc: 0" />
+        </LinearLayout>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressCards"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="16dp"
-            android:text="Next" />
+            android:layout_marginTop="8dp"
+            app:indicatorColor="@color/sv_primary"
+            app:trackColor="@color/sv_mint"
+            app:trackCornerRadius="4dp"
+            app:trackThickness="8dp" />
 
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="20dp"
+            android:layout_weight="1">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFlashcard"
+                style="@style/Widget.SnapVocab.Card"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="28dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="24dp">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/imgCard"
+                        android:layout_width="150dp"
+                        android:layout_height="150dp"
+                        android:layout_marginBottom="16dp"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.SnapVocab.Thumb" />
+
+                    <TextView
+                        android:id="@+id/txtSide"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:textColor="@color/sv_primary"
+                        android:textSize="12sp"
+                        tools:text="Tiếng Anh" />
+
+                    <TextView
+                        android:id="@+id/txtFlashcardWord"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:textColor="@color/sv_primary"
+                        android:textSize="34sp"
+                        android:textStyle="bold"
+                        tools:text="cup" />
+
+                    <TextView
+                        android:id="@+id/txtFlashcardIpa"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/sv_text_secondary"
+                        android:textSize="16sp"
+                        tools:text="/kʌp/" />
+
+                    <TextView
+                        android:id="@+id/txtFlashcardExample"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:textColor="@color/sv_text_secondary"
+                        android:textSize="14sp"
+                        android:textStyle="italic"
+                        android:visibility="gone"
+                        tools:text="I drink a cup of tea." />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSpeak"
+                        style="@style/Widget.SnapVocab.IconButton"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
+                        android:contentDescription="Phát âm"
+                        app:icon="@drawable/ic_volume"
+                        app:iconTint="@color/sv_primary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:id="@+id/layoutFinished"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/txtFinishedEmoji"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🎉"
+                    android:textSize="64sp" />
+
+                <TextView
+                    android:id="@+id/txtFinishedTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Bạn làm tốt lắm!"
+                    android:textColor="@color/sv_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtFinishedSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:textColor="@color/sv_text_secondary"
+                    tools:text="Bạn đã thuộc 8 / 10 từ trong lượt này." />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRestartReview"
+                    style="@style/Widget.SnapVocab.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Ôn lại các từ chưa thuộc" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRestartAll"
+                    style="@style/Widget.SnapVocab.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Ôn lại tất cả" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDone"
+                    style="@style/Widget.SnapVocab.Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Xong" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/txtFlashcardHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Chạm vào thẻ để lật xem nghĩa"
+            android:textColor="@color/sv_text_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutAnswer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnNotYet"
+                style="@style/Widget.SnapVocab.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Chưa thuộc"
+                android:textColor="@color/sv_danger"
+                app:icon="@drawable/ic_close"
+                app:iconTint="@color/sv_danger" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnKnown"
+                style="@style/Widget.SnapVocab.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="Đã thuộc"
+                app:icon="@drawable/ic_check"
+                app:iconTint="@color/white" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutNav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPreviousCard"
+                style="@style/Widget.SnapVocab.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="‹ Thẻ trước" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnNextCard"
+                style="@style/Widget.SnapVocab.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bỏ qua ›" />
+        </LinearLayout>
     </LinearLayout>
-
 </LinearLayout>

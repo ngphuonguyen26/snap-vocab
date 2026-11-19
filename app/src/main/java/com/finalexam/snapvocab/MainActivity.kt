@@ -1,12 +1,11 @@
-
 package com.finalexam.snapvocab
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.finalexam.snapvocab.databinding.ActivityMainBinding
-import com.finalexam.snapvocab.ui.deck.DeckActivity
+import com.finalexam.snapvocab.ui.common.Nav
 
+/** Màn khởi động (Splash) */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -17,9 +16,9 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnDecks.setOnClickListener {
-            val intent = Intent(this, DeckActivity::class.java)
-            startActivity(intent)
+        binding.btnStart.setOnClickListener {
+            startActivity(Nav.home(this))
+            finish()
         }
     }
 }

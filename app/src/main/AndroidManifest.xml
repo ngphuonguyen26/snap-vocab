@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Chụp ảnh để nhận diện vật thể -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Tải model dịch ML Kit (lần đầu) và gọi Free Dictionary API -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Kiểm tra có mạng để chọn Gemini (online) hay ML Kit (offline) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -23,11 +34,33 @@
         </activity>
 
         <activity
+            android:name=".ui.home.HomeActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.deck.DeckActivity"
             android:exported="false" />
         <activity
             android:name=".ui.wordbook.WordActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.wordbook.AddEditWordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.flashcard.FlashcardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.review.ReviewActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.review.QuizActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.camera.ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
     </application>
 

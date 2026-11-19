@@ -1,7 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.SnapVocab" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+    <!-- Bản night giữ giống bản day cho tới khi có thiết kế dark mode.
+         App dùng theme sáng cố định: các layout đang dùng nền/màu chữ sáng,
+         nếu để DayNight thì ở dark mode chữ sẽ thành trắng trên nền sáng. -->
+    <style name="Base.Theme.SnapVocab" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/sv_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/sv_mint</item>
+        <item name="colorOnPrimaryContainer">@color/sv_text_primary</item>
+        <item name="colorSecondary">@color/sv_primary_dark</item>
+        <item name="colorError">@color/sv_danger</item>
+        <item name="android:colorBackground">@color/sv_background</item>
+        <item name="colorSurface">@color/sv_surface</item>
+        <item name="colorOnSurface">@color/sv_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/sv_text_secondary</item>
+        <item name="colorOutline">@color/sv_border</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

@@ -13,8 +13,13 @@ data class DeckEntity(
 
     val description: String = "",
 
-    val icon: String = "",
+    /** Emoji hiển thị trên thẻ, ví dụ "☕" */
+    val icon: String = DEFAULT_ICON,
 
     val createdAt: Long = System.currentTimeMillis()
-
-)
+) {
+    companion object {
+        const val DEFAULT_ICON = "📚"
+        val ICON_CHOICES = listOf("📚", "☕", "🍜", "🌿", "✈️", "🏠", "🐶", "💼", "⚽", "🎵")
+    }
+}

@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/sv_background"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -30,13 +31,6 @@
                 android:textColor="@color/white"
                 android:textSize="30sp"/>
 
-
-            <Button
-                android:id="@+id/btnDecks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="16dp"
-                android:text="My Vocabulary Decks" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -104,6 +98,15 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"/>
+
+        <!-- Vào Trang chủ -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStart"
+            style="@style/Widget.SnapVocab.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Bắt đầu khám phá" />
 
         <!-- Loading indicator -->
         <View

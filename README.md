@@ -7,65 +7,59 @@
 ## ✨ Chức năng
 
 ### Đã hoàn thành
-- Tạo, xem, chỉnh sửa và xóa bộ từ vựng.
-- Thêm, xem, chỉnh sửa và xóa từ vựng trong từng bộ.
-- Lưu trữ dữ liệu cục bộ bằng Room Database.
-- Dữ liệu vẫn được giữ lại sau khi đóng và mở lại ứng dụng.
-- Tìm kiếm từ vựng theo tiếng Anh hoặc tiếng Việt.
-- Phân loại từ vựng theo từng bộ.
+- **Quét camera bằng AI**: chụp hoặc chọn ảnh từ thư viện, ML Kit Image Labeling nhận diện vật thể (chạy trên máy, miễn phí), gợi ý từ tiếng Anh kèm độ tin cậy.
+- **Dịch & tra từ tự động**: nghĩa tiếng Việt (ML Kit Translation offline, dự phòng bằng MyMemory API), phiên âm IPA và câu ví dụ (Free Dictionary API).
+- **Phát âm** từ tiếng Anh bằng Text-To-Speech.
+- **Bộ thẻ**: tạo / sửa / xóa, chọn biểu tượng, tìm kiếm, lọc Tất cả / Cần ôn / Đã thuộc, thống kê số từ.
+- **Từ vựng**: thêm / sửa / xóa, chống trùng từ trong cùng bộ, kiểm tra dữ liệu đầu vào, lưu kèm ảnh đã chụp.
+- **Flashcard**: lật thẻ, đánh dấu Đã thuộc / Chưa thuộc, tổng kết cuối lượt, ôn lại từ chưa thuộc.
+- **Trang chủ**: tiến độ học, từ vừa khám phá, thanh điều hướng 5 tab theo Figma.
+- Lưu trữ cục bộ bằng Room (có migration v1 → v2).
 
 ### Đang phát triển
-- Flashcard: học từ vựng bằng thẻ ghi nhớ.
-- Quiz: kiểm tra và ôn tập từ vựng.
-- Theo dõi tiến độ học tập.
-- Hoàn thiện giao diện và trải nghiệm người dùng.
+- Đăng nhập / đăng ký, hồ sơ cá nhân.
+- Quiz trắc nghiệm, thống kê tiến độ theo ngày.
 
 ## 🛠 Công nghệ sử dụng
 
 | Công nghệ | Mục đích |
 |---|---|
-| Kotlin | Ngôn ngữ lập trình |
-| XML | Thiết kế giao diện |
-| Android Studio | Môi trường phát triển |
-| Room Database | Lưu trữ dữ liệu cục bộ |
-| SQLite | Cơ sở dữ liệu nền tảng |
-| ViewModel | Quản lý dữ liệu giao diện |
-| Repository | Trung gian xử lý dữ liệu |
-| MVVM | Kiến trúc ứng dụng |
-| Kotlin Coroutines & Flow | Xử lý bất đồng bộ và luồng dữ liệu |
-| RecyclerView | Hiển thị danh sách |
+| Kotlin + XML (ViewBinding) | Ngôn ngữ và giao diện |
+| Material 3 | Thành phần giao diện (card, chip, text field, bottom nav) |
+| Room / SQLite | Lưu trữ cục bộ |
+| MVVM (ViewModel + Repository) | Kiến trúc |
+| Kotlin Coroutines & Flow | Xử lý bất đồng bộ, dữ liệu phản ứng |
+| CameraX | Xem trước và chụp ảnh |
+| ML Kit Image Labeling | AI nhận diện vật thể trên thiết bị |
+| ML Kit Translation | Dịch Anh → Việt offline |
+| Free Dictionary API | Phiên âm IPA, ví dụ (gọi API qua HttpURLConnection) |
+| MyMemory Translation API | Dịch dự phòng khi chưa có model offline |
+| TextToSpeech | Phát âm |
 
 ## 🏗 Cấu trúc thư mục
 
 ```text
 com.finalexam.snapvocab
-│
 ├── data
-│   ├── local
-│   │   ├── entity
-│   │   └── dao
-│   └── repository
-│
+│   ├── local        (entity, dao, model, SnapVocabDatabase, DatabaseProvider)
+│   ├── remote       (DictionaryApi, TranslateApi)
+│   ├── repository   (DeckRepository, WordRepository)
+│   └── ServiceLocator.kt
 ├── ui
-│   ├── auth
-│   ├── camera
-│   ├── deck
-│   ├── home
-│   ├── profile
-│   ├── progress
-│   ├── quiz
-│   └── wordbook
-│
-├── viewmodel
-│
-├── utils
-│
-└── MainActivity.kt
+│   ├── camera       (ScanActivity – quét ảnh)
+│   ├── common       (Nav, Dialogs, BottomNavHelper)
+│   ├── deck         (danh sách bộ thẻ)
+│   ├── flashcard    (ôn tập)
+│   ├── home         (trang chủ)
+│   └── wordbook     (từ trong bộ thẻ, thêm/sửa từ)
+├── utils            (ImageUtils, Speaker, FlowExt, TaskExt, SaveResult)
+├── viewmodel        (Home, Deck, Word, WordEditor, Flashcard, Scan + AppViewModelFactory)
+└── MainActivity.kt  (màn khởi động)
 ```
 
 ## 🚀 Cài đặt và chạy ứng dụng
 
-1. Cài đặt Android Studio.
+1. Cài Android Studio bản mới (project dùng AGP 9.3, Gradle 9.5, compileSdk 37; Gradle tự tải JDK 17).
 2. Clone repository:
 
 ```bash
@@ -76,6 +70,7 @@ git clone https://github.com/USERNAME/SnapVocab.git
 4. Chờ Gradle Sync hoàn tất.
 5. Kết nối thiết bị Android hoặc khởi chạy Emulator.
 6. Nhấn **Run** để chạy ứng dụng.
+7. Lần quét đầu tiên cần Internet để tải model dịch và gọi API từ điển. Trên máy ảo, camera sau hiển thị một phòng khách ảo để thử quét.
 
 Thay `USERNAME` bằng tên tài khoản GitHub của bạn.
 

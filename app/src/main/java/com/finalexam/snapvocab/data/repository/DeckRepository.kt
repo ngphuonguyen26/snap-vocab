@@ -1,4 +1,3 @@
-
 package com.finalexam.snapvocab.data.repository
 
 import com.finalexam.snapvocab.data.local.dao.DeckDao
@@ -9,15 +8,20 @@ class DeckRepository(
 ) {
     fun getAllDecks() = deckDao.getAllDecks()
 
-    suspend fun getDeckById(id: Int) =
-        deckDao.getDeckById(id)
+    suspend fun getAllDecksOnce() = deckDao.getAllDecksOnce()
 
-    suspend fun insertDeck(deck: DeckEntity) =
-        deckDao.insertDeck(deck)
+    fun getDecksWithStats() = deckDao.getDecksWithStats()
 
-    suspend fun updateDeck(deck: DeckEntity) =
-        deckDao.updateDeck(deck)
+    fun getDeckWithStats(id: Int) = deckDao.getDeckWithStats(id)
 
-    suspend fun deleteDeck(deck: DeckEntity) =
-        deckDao.deleteDeck(deck)
+    suspend fun getDeckById(id: Int) = deckDao.getDeckById(id)
+
+    suspend fun isNameTaken(name: String, excludeId: Int = 0) =
+        deckDao.countByName(name.trim(), excludeId) > 0
+
+    suspend fun insertDeck(deck: DeckEntity): Long = deckDao.insertDeck(deck)
+
+    suspend fun updateDeck(deck: DeckEntity) = deckDao.updateDeck(deck)
+
+    suspend fun deleteDeck(deck: DeckEntity) = deckDao.deleteDeck(deck)
 }

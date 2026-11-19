@@ -1,61 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.SnapVocab.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp"
-    android:layout_marginBottom="8dp"
-    android:background="@android:drawable/dialog_holo_light_frame">
-
-    <TextView
-        android:id="@+id/txtEnglishWord"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Apple"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txtIpa"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="/ˈæp.əl/"
-        android:textSize="14sp" />
-
-    <TextView
-        android:id="@+id/txtVietnameseMeaning"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Quả táo"
-        android:textSize="16sp"
-        android:paddingTop="4dp" />
-
-    <TextView
-        android:id="@+id/txtExample"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Example sentence"
-        android:textSize="14sp"
-        android:paddingTop="4dp" />
+    android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:gravity="end">
+        android:paddingVertical="10dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp">
 
-        <Button
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_icon_box">
+
+            <TextView
+                android:id="@+id/txtLetter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@color/sv_primary"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:text="C" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/imgThumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.SnapVocab.Thumb" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txtEnglishWord"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/sv_text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="cup" />
+
+                <TextView
+                    android:id="@+id/txtLearnedBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="Đã thuộc"
+                    android:textColor="@color/sv_primary"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/sv_text_secondary"
+                android:textSize="13sp"
+                tools:text="/kʌp/ · cái tách" />
+
+            <TextView
+                android:id="@+id/txtExample"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/sv_text_secondary"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:visibility="gone"
+                tools:text="I drink a cup of tea." />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSpeak"
+            style="@style/Widget.SnapVocab.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Phát âm"
+            app:icon="@drawable/ic_volume"
+            app:iconSize="20dp"
+            app:iconTint="@color/sv_primary" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEditWord"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Edit" />
+            style="@style/Widget.SnapVocab.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Sửa"
+            app:icon="@drawable/ic_edit"
+            app:iconSize="20dp"
+            app:iconTint="@color/sv_primary" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeleteWord"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Delete" />
-
+            style="@style/Widget.SnapVocab.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Xóa"
+            app:icon="@drawable/ic_delete"
+            app:iconSize="20dp"
+            app:iconTint="@color/sv_danger" />
     </LinearLayout>
-
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

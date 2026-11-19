@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_home" android:title="Trang chủ" />
+    <item android:id="@+id/nav_decks" android:icon="@drawable/ic_book" android:title="Sổ từ" />
+    <item android:id="@+id/nav_scan" android:icon="@drawable/ic_scan" android:title="Quét" />
+    <item android:id="@+id/nav_review" android:icon="@drawable/ic_layers" android:title="Ôn tập" />
+    <item android:id="@+id/nav_profile" android:icon="@drawable/ic_person" android:title="Hồ sơ" />
+</menu>

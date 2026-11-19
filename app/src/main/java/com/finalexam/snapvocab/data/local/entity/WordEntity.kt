@@ -34,6 +34,16 @@ data class WordEntity(
 
     val exampleVietnamese: String = "",
 
-    val imagePath: String = ""
+    /** Đường dẫn ảnh đã chụp khi quét (nằm trong filesDir/images) */
+    val imagePath: String = "",
 
-)
+    /** Người dùng đã đánh dấu "Đã thuộc" khi ôn flashcard */
+    val isLearned: Boolean = false,
+
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    companion object {
+        /** Nghĩa tạm khi quét mà chưa dịch được */
+        const val NO_MEANING = "(chưa có nghĩa)"
+    }
+}

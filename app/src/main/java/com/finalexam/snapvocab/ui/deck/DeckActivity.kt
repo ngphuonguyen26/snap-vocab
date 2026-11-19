@@ -1,150 +1,127 @@
-
 package com.finalexam.snapvocab.ui.deck
 
 import android.os.Bundle
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import android.view.View
+import android.widget.PopupMenu
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.finalexam.snapvocab.data.local.DatabaseProvider
+import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.data.local.entity.DeckEntity
-import com.finalexam.snapvocab.data.repository.DeckRepository
+import com.finalexam.snapvocab.data.local.model.DeckWithStats
 import com.finalexam.snapvocab.databinding.ActivityDeckBinding
+import com.finalexam.snapvocab.ui.common.BottomNavHelper
+import com.finalexam.snapvocab.ui.common.Dialogs
+import com.finalexam.snapvocab.ui.common.Nav
+import com.finalexam.snapvocab.utils.collectWhenStarted
+import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
 import com.finalexam.snapvocab.viewmodel.DeckViewModel
-import com.finalexam.snapvocab.viewmodel.DeckViewModelFactory
-import kotlinx.coroutines.launch
-import android.content.Intent
-import com.finalexam.snapvocab.ui.wordbook.WordActivity
+import com.finalexam.snapvocab.viewmodel.LearnFilter
 
+/** Màn "Bộ thẻ của bạn" */
 class DeckActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDeckBinding
-    private lateinit var viewModel: DeckViewModel
+    private val viewModel: DeckViewModel by viewModels { AppViewModelFactory(this) }
     private lateinit var adapter: DeckAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         binding = ActivityDeckBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val database = DatabaseProvider.getDatabase(this)
-        val repository = DeckRepository(database.deckDao())
-
-        viewModel = ViewModelProvider(
-            this,
-            DeckViewModelFactory(repository)
-        )[DeckViewModel::class.java]
+        setupHeader()
+        BottomNavHelper.setup(this, binding.bottomNav.root, R.id.nav_decks)
 
         adapter = DeckAdapter(
-            onDeckClick = { deck ->
-                val intent = Intent(this, WordActivity::class.java)
-                intent.putExtra("deckId", deck.id)
-                intent.putExtra("deckName", deck.name)
-                startActivity(intent)
-            },
-            onEditClick = { deck ->
-                showEditDialog(deck)
-            },
-            onDeleteClick = { deck ->
-                showDeleteDialog(deck)
-            }
+            onDeckClick = { item -> startActivity(Nav.words(this, item.deck.id, item.deck.name)) },
+            onDeckLongClick = { item, anchor -> showDeckMenu(item.deck, anchor) }
         )
-
         binding.rvDecks.layoutManager = LinearLayoutManager(this)
         binding.rvDecks.adapter = adapter
 
-        binding.btnAddDeck.setOnClickListener {
-            val name = binding.edtDeckName.text.toString().trim()
-            val description =
-                binding.edtDeckDescription.text.toString().trim()
+        binding.edtSearchDeck.doAfterTextChanged { viewModel.setQuery(it?.toString().orEmpty()) }
 
-            if (name.isBlank()) {
-                binding.edtDeckName.error = "Please enter deck name"
-                return@setOnClickListener
-            }
-
-            viewModel.insertDeck(name, description)
-
-            binding.edtDeckName.text.clear()
-            binding.edtDeckDescription.text.clear()
-
-            Toast.makeText(this, "Deck added", Toast.LENGTH_SHORT).show()
-        }
-
-        lifecycleScope.launch {
-            viewModel.allDecks.collect { decks ->
-                adapter.submitList(decks)
-            }
-        }
-    }
-
-    private fun showEditDialog(deck: DeckEntity) {
-        val nameInput = EditText(this).apply {
-            setText(deck.name)
-            hint = "Deck name"
-        }
-
-        val descriptionInput = EditText(this).apply {
-            setText(deck.description)
-            hint = "Description"
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 8, 48, 8)
-            addView(nameInput)
-            addView(descriptionInput)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("Edit Deck")
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val newName = nameInput.text.toString().trim()
-                val newDescription =
-                    descriptionInput.text.toString().trim()
-
-                if (newName.isBlank()) {
-                    Toast.makeText(
-                        this,
-                        "Deck name cannot be empty",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setPositiveButton
+        binding.chipGroupFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            viewModel.setFilter(
+                when (checkedIds.firstOrNull()) {
+                    R.id.chipToReview -> LearnFilter.TO_REVIEW
+                    R.id.chipLearned -> LearnFilter.LEARNED
+                    else -> LearnFilter.ALL
                 }
+            )
+        }
 
-                viewModel.updateDeck(
-                    deck.copy(
-                        name = newName,
-                        description = newDescription
-                    )
-                )
+        binding.btnCreateDeck.setOnClickListener { showDeckForm(null) }
 
-                Toast.makeText(this, "Deck updated", Toast.LENGTH_SHORT).show()
+        collectWhenStarted(viewModel.allDecks) { all -> renderCounts(all) }
+
+        collectWhenStarted(viewModel.decks) { decks ->
+            adapter.submitList(decks)
+            val isEmpty = decks.isEmpty()
+            binding.layoutEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            val filtering = binding.edtSearchDeck.text.isNotBlank() ||
+                    binding.chipGroupFilter.checkedChipId != R.id.chipAll
+            binding.txtEmpty.text = if (filtering) {
+                "Không có bộ thẻ nào phù hợp."
+            } else {
+                "Chưa có bộ thẻ nào.\nTạo bộ đầu tiên để bắt đầu lưu từ nhé!"
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
     }
 
-    private fun showDeleteDialog(deck: DeckEntity) {
-        AlertDialog.Builder(this)
-            .setTitle("Delete Deck")
-            .setMessage("Do you want to delete '${deck.name}'?")
-            .setPositiveButton("Delete") { _, _ ->
-                viewModel.deleteDeck(deck)
+    private fun setupHeader() {
+        binding.header.txtHeaderTitle.text = "Bộ thẻ của bạn"
+        binding.header.btnBack.setOnClickListener { finish() }
+        binding.header.btnHeaderAction.visibility = View.VISIBLE
+        binding.header.btnHeaderAction.contentDescription = "Tạo bộ thẻ"
+        binding.header.btnHeaderAction.setOnClickListener { showDeckForm(null) }
+    }
 
-                Toast.makeText(
-                    this,
-                    "Deck deleted",
-                    Toast.LENGTH_SHORT
-                ).show()
+    private fun renderCounts(all: List<DeckWithStats>) {
+        val toReview = all.count { it.toReviewCount > 0 }
+        val learned = all.count { it.wordCount > 0 && it.toReviewCount == 0 }
+        binding.chipAll.text = "Tất cả (${all.size})"
+        binding.chipToReview.text = "Cần ôn ($toReview)"
+        binding.chipLearned.text = "Đã thuộc ($learned)"
+        binding.edtSearchDeck.hint = "Tìm trong ${all.size} bộ thẻ của bạn"
+    }
+
+    private fun showDeckForm(existing: DeckEntity?) {
+        Dialogs.deckForm(
+            activity = this,
+            existing = existing,
+            onSave = { name, description, icon -> viewModel.saveDeck(existing, name, description, icon) }
+        )
+    }
+
+    private fun showDeckMenu(deck: DeckEntity, anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(0, MENU_EDIT, 0, "Sửa bộ thẻ")
+            menu.add(0, MENU_DELETE, 1, "Xóa bộ thẻ")
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    MENU_EDIT -> showDeckForm(deck)
+                    MENU_DELETE -> confirmDelete(deck)
+                }
+                true
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }.show()
+    }
+
+    private fun confirmDelete(deck: DeckEntity) {
+        Dialogs.confirmDelete(
+            context = this,
+            title = "Xóa bộ thẻ \"${deck.name}\"?",
+            message = "Tất cả từ vựng trong bộ thẻ này cũng sẽ bị xóa và không thể khôi phục."
+        ) {
+            viewModel.deleteDeck(deck)
+        }
+    }
+
+    companion object {
+        private const val MENU_EDIT = 1
+        private const val MENU_DELETE = 2
     }
 }
