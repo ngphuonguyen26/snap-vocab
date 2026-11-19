@@ -3,11 +3,9 @@ package com.finalexam.snapvocab.ui.common
 import android.content.Context
 import android.content.Intent
 import com.finalexam.snapvocab.ui.camera.ScanActivity
-import com.finalexam.snapvocab.ui.deck.DeckActivity
 import com.finalexam.snapvocab.ui.flashcard.FlashcardActivity
 import com.finalexam.snapvocab.ui.home.HomeActivity
 import com.finalexam.snapvocab.ui.review.QuizActivity
-import com.finalexam.snapvocab.ui.review.ReviewActivity
 import com.finalexam.snapvocab.viewmodel.QuizMode
 import com.finalexam.snapvocab.ui.wordbook.AddEditWordActivity
 import com.finalexam.snapvocab.ui.wordbook.WordActivity
@@ -18,21 +16,17 @@ object Nav {
     const val EXTRA_DECK_NAME = "deckName"
     const val EXTRA_WORD_ID = "wordId"
     const val EXTRA_QUIZ_MODE = "quizMode"
+    const val EXTRA_TAB = "tab"
 
     /** deckId đặc biệt: ôn tập tất cả từ ở mọi bộ thẻ */
     const val ALL_DECKS = 0
 
-    fun home(context: Context) = Intent(context, HomeActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-
-    fun decks(context: Context) = Intent(context, DeckActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+    /** Màn chính có thanh điều hướng dưới; tab = tab muốn mở */
+    fun home(context: Context, tab: Tab = Tab.HOME) = Intent(context, HomeActivity::class.java)
+        .putExtra(EXTRA_TAB, tab.name)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     fun scan(context: Context) = Intent(context, ScanActivity::class.java)
-
-    /** Tab Ôn tập (chọn bộ thẻ + cách ôn) */
-    fun review(context: Context) = Intent(context, ReviewActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
 
     fun quiz(context: Context, deckId: Int, mode: QuizMode) =
         Intent(context, QuizActivity::class.java)

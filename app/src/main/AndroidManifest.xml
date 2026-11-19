@@ -35,10 +35,8 @@
 
         <activity
             android:name=".ui.home.HomeActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.deck.DeckActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:launchMode="singleTop" />
         <activity
             android:name=".ui.wordbook.WordActivity"
             android:exported="false" />
@@ -48,9 +46,6 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.flashcard.FlashcardActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.review.ReviewActivity"
             android:exported="false" />
         <activity
             android:name=".ui.review.QuizActivity"

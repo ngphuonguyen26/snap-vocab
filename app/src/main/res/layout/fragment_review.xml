@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/sv_background"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <androidx.core.widget.NestedScrollView
@@ -166,7 +165,4 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <include
-        android:id="@+id/bottomNav"
-        layout="@layout/view_bottom_nav" />
 </LinearLayout>

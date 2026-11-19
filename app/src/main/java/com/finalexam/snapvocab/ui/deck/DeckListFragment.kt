@@ -1,44 +1,55 @@
 package com.finalexam.snapvocab.ui.deck
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.PopupMenu
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.data.local.model.DeckWithStats
-import com.finalexam.snapvocab.databinding.ActivityDeckBinding
-import com.finalexam.snapvocab.ui.common.BottomNavHelper
+import com.finalexam.snapvocab.databinding.FragmentDecksBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
 import com.finalexam.snapvocab.ui.common.Nav
+import com.finalexam.snapvocab.ui.common.Tab
+import com.finalexam.snapvocab.ui.common.tabHost
 import com.finalexam.snapvocab.utils.collectWhenStarted
 import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
 import com.finalexam.snapvocab.viewmodel.DeckViewModel
 import com.finalexam.snapvocab.viewmodel.LearnFilter
 
-/** Màn "Bộ thẻ của bạn" */
-class DeckActivity : AppCompatActivity() {
+/** Tab "Sổ từ": danh sách bộ thẻ của bạn */
+class DeckListFragment : Fragment() {
 
-    private lateinit var binding: ActivityDeckBinding
-    private val viewModel: DeckViewModel by viewModels { AppViewModelFactory(this) }
+    private var _binding: FragmentDecksBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var viewModel: DeckViewModel
     private lateinit var adapter: DeckAdapter
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityDeckBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentDecksBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        setupHeader()
-        BottomNavHelper.setup(this, binding.bottomNav.root, R.id.nav_decks)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewModel = ViewModelProvider(this, AppViewModelFactory(requireContext()))[DeckViewModel::class.java]
+
+        binding.header.txtHeaderTitle.text = "Bộ thẻ của bạn"
+        binding.header.btnBack.setOnClickListener { tabHost()?.selectTab(Tab.HOME) }
+        binding.header.btnHeaderAction.visibility = View.VISIBLE
+        binding.header.btnHeaderAction.contentDescription = "Tạo bộ thẻ"
+        binding.header.btnHeaderAction.setOnClickListener { showDeckForm(null) }
 
         adapter = DeckAdapter(
-            onDeckClick = { item -> startActivity(Nav.words(this, item.deck.id, item.deck.name)) },
+            onDeckClick = { item -> startActivity(Nav.words(requireContext(), item.deck.id, item.deck.name)) },
             onDeckLongClick = { item, anchor -> showDeckMenu(item.deck, anchor) }
         )
-        binding.rvDecks.layoutManager = LinearLayoutManager(this)
+        binding.rvDecks.layoutManager = LinearLayoutManager(requireContext())
         binding.rvDecks.adapter = adapter
 
         binding.edtSearchDeck.doAfterTextChanged { viewModel.setQuery(it?.toString().orEmpty()) }
@@ -55,12 +66,11 @@ class DeckActivity : AppCompatActivity() {
 
         binding.btnCreateDeck.setOnClickListener { showDeckForm(null) }
 
-        collectWhenStarted(viewModel.allDecks) { all -> renderCounts(all) }
+        viewLifecycleOwner.collectWhenStarted(viewModel.allDecks) { all -> renderCounts(all) }
 
-        collectWhenStarted(viewModel.decks) { decks ->
+        viewLifecycleOwner.collectWhenStarted(viewModel.decks) { decks ->
             adapter.submitList(decks)
-            val isEmpty = decks.isEmpty()
-            binding.layoutEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            binding.layoutEmpty.visibility = if (decks.isEmpty()) View.VISIBLE else View.GONE
             val filtering = binding.edtSearchDeck.text.isNotBlank() ||
                     binding.chipGroupFilter.checkedChipId != R.id.chipAll
             binding.txtEmpty.text = if (filtering) {
@@ -69,14 +79,6 @@ class DeckActivity : AppCompatActivity() {
                 "Chưa có bộ thẻ nào.\nTạo bộ đầu tiên để bắt đầu lưu từ nhé!"
             }
         }
-    }
-
-    private fun setupHeader() {
-        binding.header.txtHeaderTitle.text = "Bộ thẻ của bạn"
-        binding.header.btnBack.setOnClickListener { finish() }
-        binding.header.btnHeaderAction.visibility = View.VISIBLE
-        binding.header.btnHeaderAction.contentDescription = "Tạo bộ thẻ"
-        binding.header.btnHeaderAction.setOnClickListener { showDeckForm(null) }
     }
 
     private fun renderCounts(all: List<DeckWithStats>) {
@@ -90,34 +92,33 @@ class DeckActivity : AppCompatActivity() {
 
     private fun showDeckForm(existing: DeckEntity?) {
         Dialogs.deckForm(
-            activity = this,
+            activity = requireActivity() as AppCompatActivity,
             existing = existing,
             onSave = { name, description, icon -> viewModel.saveDeck(existing, name, description, icon) }
         )
     }
 
     private fun showDeckMenu(deck: DeckEntity, anchor: View) {
-        PopupMenu(this, anchor).apply {
+        PopupMenu(requireContext(), anchor).apply {
             menu.add(0, MENU_EDIT, 0, "Sửa bộ thẻ")
             menu.add(0, MENU_DELETE, 1, "Xóa bộ thẻ")
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     MENU_EDIT -> showDeckForm(deck)
-                    MENU_DELETE -> confirmDelete(deck)
+                    MENU_DELETE -> Dialogs.confirmDelete(
+                        context = requireContext(),
+                        title = "Xóa bộ thẻ \"${deck.name}\"?",
+                        message = "Tất cả từ vựng trong bộ thẻ này cũng sẽ bị xóa và không thể khôi phục."
+                    ) { viewModel.deleteDeck(deck) }
                 }
                 true
             }
         }.show()
     }
 
-    private fun confirmDelete(deck: DeckEntity) {
-        Dialogs.confirmDelete(
-            context = this,
-            title = "Xóa bộ thẻ \"${deck.name}\"?",
-            message = "Tất cả từ vựng trong bộ thẻ này cũng sẽ bị xóa và không thể khôi phục."
-        ) {
-            viewModel.deleteDeck(deck)
-        }
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
     }
 
     companion object {

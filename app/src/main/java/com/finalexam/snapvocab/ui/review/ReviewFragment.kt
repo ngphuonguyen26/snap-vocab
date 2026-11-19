@@ -1,15 +1,17 @@
 package com.finalexam.snapvocab.ui.review
 
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.data.local.model.DeckWithStats
-import com.finalexam.snapvocab.databinding.ActivityReviewBinding
+import com.finalexam.snapvocab.databinding.FragmentReviewBinding
 import com.finalexam.snapvocab.databinding.ViewQuizModeBinding
-import com.finalexam.snapvocab.ui.common.BottomNavHelper
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.collectWhenStarted
 import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
@@ -20,40 +22,40 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Tab "Ôn tập": chọn bộ thẻ và cách ôn rồi bắt đầu Quiz (theo Figma) */
-class ReviewActivity : AppCompatActivity() {
+class ReviewFragment : Fragment() {
 
-    private lateinit var binding: ActivityReviewBinding
-    private val viewModel: ReviewViewModel by viewModels { AppViewModelFactory(this) }
+    private var _binding: FragmentReviewBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var viewModel: ReviewViewModel
 
     private var decks: List<DeckWithStats> = emptyList()
     private var scopeDeckId = Nav.ALL_DECKS
     private var mode = QuizMode.MEANING
 
-    private val modeViews by lazy {
-        mapOf(
-            QuizMode.MEANING to binding.modeMeaning,
-            QuizMode.LISTEN to binding.modeListen,
-            QuizMode.TYPE to binding.modeType
-        )
+    private fun modeViews() = mapOf(
+        QuizMode.MEANING to binding.modeMeaning,
+        QuizMode.LISTEN to binding.modeListen,
+        QuizMode.TYPE to binding.modeType
+    )
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentReviewBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityReviewBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        BottomNavHelper.setup(this, binding.bottomNav.root, R.id.nav_review)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewModel = ViewModelProvider(this, AppViewModelFactory(requireContext()))[ReviewViewModel::class.java]
 
         val icons = mapOf(
             QuizMode.MEANING to R.drawable.ic_checklist,
             QuizMode.LISTEN to R.drawable.ic_headphones,
             QuizMode.TYPE to R.drawable.ic_edit
         )
-        modeViews.forEach { (quizMode, view) ->
-            view.imgModeIcon.setImageResource(icons.getValue(quizMode))
-            view.txtModeTitle.text = quizMode.title
-            view.txtModeSubtitle.text = quizMode.subtitle
-            view.root.setOnClickListener {
+        modeViews().forEach { (quizMode, modeView) ->
+            modeView.imgModeIcon.setImageResource(icons.getValue(quizMode))
+            modeView.txtModeTitle.text = quizMode.title
+            modeView.txtModeSubtitle.text = quizMode.subtitle
+            modeView.root.setOnClickListener {
                 mode = quizMode
                 render()
             }
@@ -65,10 +67,10 @@ class ReviewActivity : AppCompatActivity() {
         }
 
         binding.btnStartQuiz.setOnClickListener {
-            startActivity(Nav.quiz(this, scopeDeckId, mode))
+            startActivity(Nav.quiz(requireContext(), scopeDeckId, mode))
         }
 
-        collectWhenStarted(viewModel.decks) { list ->
+        viewLifecycleOwner.collectWhenStarted(viewModel.decks) { list ->
             decks = list.filter { it.wordCount > 0 }
             if (scopeDeckId != Nav.ALL_DECKS && decks.none { it.deck.id == scopeDeckId }) {
                 scopeDeckId = Nav.ALL_DECKS
@@ -78,11 +80,13 @@ class ReviewActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        val ctx = requireContext()
+
         // Danh sách bộ thẻ trong ô chọn
         val total = decks.sumOf { it.wordCount }
         val labels = listOf("Tất cả bộ thẻ · $total từ") +
                 decks.map { "${it.deck.icon}  ${it.deck.name} · ${it.wordCount} từ" }
-        binding.actScope.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
+        binding.actScope.setAdapter(ArrayAdapter(ctx, android.R.layout.simple_list_item_1, labels))
         val selectedIndex = if (scopeDeckId == Nav.ALL_DECKS) 0
         else decks.indexOfFirst { it.deck.id == scopeDeckId } + 1
         binding.actScope.setText(labels.getOrElse(selectedIndex) { labels.first() }, false)
@@ -105,16 +109,22 @@ class ReviewActivity : AppCompatActivity() {
         binding.btnStartQuiz.text = if (questions > 0) "Bắt đầu Quiz · $questions câu" else "Chưa có từ để ôn"
 
         // Cách ôn đang chọn
-        modeViews.forEach { (quizMode, view) -> styleMode(view, quizMode == mode) }
+        modeViews().forEach { (quizMode, modeView) -> styleMode(modeView, quizMode == mode) }
     }
 
     private fun styleMode(view: ViewQuizModeBinding, selected: Boolean) {
+        val ctx = requireContext()
         val density = resources.displayMetrics.density
         view.radioMode.isChecked = selected
-        view.root.strokeColor = ContextCompat.getColor(this, if (selected) R.color.sv_primary else R.color.sv_border)
+        view.root.strokeColor = ContextCompat.getColor(ctx, if (selected) R.color.sv_primary else R.color.sv_border)
         view.root.strokeWidth = ((if (selected) 1.5f else 1f) * density).toInt()
         view.root.setCardBackgroundColor(
-            ContextCompat.getColor(this, if (selected) R.color.sv_mint else R.color.sv_surface)
+            ContextCompat.getColor(ctx, if (selected) R.color.sv_mint else R.color.sv_surface)
         )
+    }
+
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
     }
 }

@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/sv_background"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <include
@@ -154,7 +153,4 @@
             app:iconTint="@color/white" />
     </LinearLayout>
 
-    <include
-        android:id="@+id/bottomNav"
-        layout="@layout/view_bottom_nav" />
 </LinearLayout>

@@ -1,70 +1,122 @@
 package com.finalexam.snapvocab.ui.home
 
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
-import androidx.activity.viewModels
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.fragment.app.Fragment
 import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.databinding.ActivityHomeBinding
-import com.finalexam.snapvocab.ui.common.BottomNavHelper
 import com.finalexam.snapvocab.ui.common.Nav
-import com.finalexam.snapvocab.ui.wordbook.WordAdapter
-import com.finalexam.snapvocab.utils.Speaker
-import com.finalexam.snapvocab.utils.collectWhenStarted
-import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
-import com.finalexam.snapvocab.viewmodel.HomeViewModel
-import kotlinx.coroutines.flow.combine
+import com.finalexam.snapvocab.ui.common.Tab
+import com.finalexam.snapvocab.ui.common.TabHost
+import com.finalexam.snapvocab.ui.deck.DeckListFragment
+import com.finalexam.snapvocab.ui.review.ReviewFragment
 
-class HomeActivity : AppCompatActivity() {
+/**
+ * Màn chính có thanh điều hướng dưới.
+ * Trang chủ / Sổ từ / Ôn tập là 3 Fragment nằm sẵn trong màn này, bấm tab chỉ ẩn/hiện Fragment
+ * (không mở chồng Activity), nên mỗi tab giữ nguyên trạng thái khi quay lại.
+ * Back ở tab khác -> về Trang chủ; Back ở Trang chủ -> thoát app.
+ */
+class HomeActivity : AppCompatActivity(), TabHost {
 
     private lateinit var binding: ActivityHomeBinding
-    private val viewModel: HomeViewModel by viewModels { AppViewModelFactory(this) }
-    private lateinit var speaker: Speaker
+    private var currentTab = Tab.HOME
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        speaker = Speaker(this)
-        BottomNavHelper.setup(this, binding.bottomNav.root, R.id.nav_home)
-
-        val adapter = WordAdapter(
-            showActions = false,
-            onClick = { word -> startActivity(Nav.editWord(this, word.id)) },
-            onSpeak = { word -> speak(word.englishWord) }
-        )
-        binding.rvRecent.layoutManager = LinearLayoutManager(this)
-        binding.rvRecent.adapter = adapter
-
-        binding.btnScan.setOnClickListener { startActivity(Nav.scan(this)) }
-        binding.btnDecks.setOnClickListener { startActivity(Nav.decks(this)) }
-        binding.txtOpenWordbook.setOnClickListener { startActivity(Nav.decks(this)) }
-        binding.btnReview.setOnClickListener { startActivity(Nav.review(this)) }
-
-        collectWhenStarted(viewModel.recentWords) { words ->
-            adapter.submitList(words)
-            binding.txtRecentEmpty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
+        if (savedInstanceState == null) {
+            // Tạo sẵn cả 3 tab một lần, chỉ hiện Trang chủ
+            val tx = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+            Tab.entries.forEach { tab ->
+                val fragment = createFragment(tab)
+                tx.add(R.id.tabContainer, fragment, tab.name)
+                if (tab != Tab.HOME) tx.hide(fragment)
+            }
+            tx.commitNow()
+        } else {
+            currentTab = savedInstanceState.getString(KEY_TAB)?.let { Tab.valueOf(it) } ?: Tab.HOME
         }
 
-        collectWhenStarted(viewModel.totalWords.combine(viewModel.learnedWords) { t, l -> t to l }) { (total, learned) ->
-            val percent = if (total == 0) 0 else learned * 100 / total
-            binding.txtProgress.text = "$learned/$total từ đã thuộc"
-            binding.txtProgressPercent.text = "$percent%"
-            binding.progressLearned.setProgressCompat(percent, true)
+        val nav = binding.bottomNav.root
+        nav.selectedItemId = menuIdOf(currentTab)
+        nav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> showTab(Tab.HOME)
+                R.id.nav_decks -> showTab(Tab.DECKS)
+                R.id.nav_review -> showTab(Tab.REVIEW)
+                R.id.nav_scan -> {
+                    startActivity(Nav.scan(this))
+                    return@setOnItemSelectedListener false // giữ nguyên tab đang chọn
+                }
+                R.id.nav_profile -> {
+                    Toast.makeText(this, "Hồ sơ cá nhân sẽ có ở bản sau", Toast.LENGTH_SHORT).show()
+                    return@setOnItemSelectedListener false
+                }
+            }
+            true
         }
+        nav.setOnItemReselectedListener { /* đang ở tab này rồi, không làm gì */ }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentTab != Tab.HOME) selectTab(Tab.HOME) else finish()
+            }
+        })
+
+        handleTabIntent(intent)
     }
 
-    private fun speak(text: String) {
-        if (!speaker.speak(text)) {
-            Toast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", Toast.LENGTH_SHORT).show()
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleTabIntent(intent)
     }
 
-    override fun onDestroy() {
-        speaker.shutdown()
-        super.onDestroy()
+    /** Màn khác (vd Quiz -> "Về trang chủ") có thể yêu cầu mở một tab cụ thể */
+    private fun handleTabIntent(intent: Intent?) {
+        val tab = intent?.getStringExtra(Nav.EXTRA_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() }
+        if (tab != null) selectTab(tab)
+    }
+
+    override fun selectTab(tab: Tab) {
+        // Đổi mục đang chọn -> listener ở trên sẽ gọi showTab()
+        binding.bottomNav.root.selectedItemId = menuIdOf(tab)
+    }
+
+    private fun showTab(tab: Tab) {
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction().setReorderingAllowed(true)
+        Tab.entries.forEach { t ->
+            val fragment = fm.findFragmentByTag(t.name) ?: createFragment(t).also { tx.add(R.id.tabContainer, it, t.name) }
+            if (t == tab) tx.show(fragment) else tx.hide(fragment)
+        }
+        tx.commit()
+        currentTab = tab
+    }
+
+    private fun createFragment(tab: Tab): Fragment = when (tab) {
+        Tab.HOME -> HomeFragment()
+        Tab.DECKS -> DeckListFragment()
+        Tab.REVIEW -> ReviewFragment()
+    }
+
+    private fun menuIdOf(tab: Tab) = when (tab) {
+        Tab.HOME -> R.id.nav_home
+        Tab.DECKS -> R.id.nav_decks
+        Tab.REVIEW -> R.id.nav_review
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_TAB, currentTab.name)
+    }
+
+    companion object {
+        private const val KEY_TAB = "currentTab"
     }
 }
