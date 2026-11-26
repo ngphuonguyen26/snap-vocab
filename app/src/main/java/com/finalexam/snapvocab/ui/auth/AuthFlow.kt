@@ -13,7 +13,10 @@ import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.data.ServiceLocator
 import com.finalexam.snapvocab.data.local.entity.ProfileEntity
 import com.finalexam.snapvocab.data.session.Owner
+import com.finalexam.snapvocab.data.sync.SyncEngine
 import com.finalexam.snapvocab.data.sync.SyncScheduler
+import com.finalexam.snapvocab.utils.NetworkMonitor
+import kotlinx.coroutines.withTimeoutOrNull
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -51,7 +54,8 @@ object AuthFlow {
 
     /**
      * Khách có dữ liệu trên máy -> cho chọn nạp vào tài khoản vừa đăng nhập.
-     * Nạp: chuyển toàn bộ bộ thẻ/từ/lịch sử sang tài khoản (xếp hàng đồng bộ lên Firestore) rồi xoá phần Khách.
+     * Nạp: kéo dữ liệu sẵn có của tài khoản về trước, rồi GỘP (bộ thẻ trùng tên gộp làm một,
+     * từ đã có thì không thêm lại), xếp hàng đồng bộ lên Firestore rồi xoá phần Khách.
      * Không nạp: dữ liệu Khách để riêng trên máy, đăng xuất rồi chọn "Dùng thử" vẫn thấy.
      * Khách không có dữ liệu: không hỏi gì.
      */
@@ -66,7 +70,8 @@ object AuthFlow {
                 .setTitle("Nạp dữ liệu Khách vào tài khoản?")
                 .setMessage(
                     "Trên máy có $words từ vựng trong $decks bộ thẻ tạo ở chế độ Khách.\n\n" +
-                        "Nạp vào tài khoản $email để lưu và đồng bộ lên mạng. " +
+                        "Nạp vào tài khoản $email: dữ liệu sẵn có của tài khoản vẫn giữ nguyên, " +
+                        "bộ thẻ trùng tên sẽ được gộp làm một, từ đã có trong bộ thẻ thì không thêm lại.\n\n" +
                         "Nạp xong, dữ liệu Khách trên máy sẽ được xoá."
                 )
                 .setCancelable(false)
@@ -76,10 +81,52 @@ object AuthFlow {
         }
         if (!accepted) return
 
-        data.moveGuestDataTo(uid)
+        // Kéo dữ liệu sẵn có của tài khoản về trước thì mới biết bộ thẻ, từ nào bị trùng
+        if (!loadAccountData(activity, uid) && !confirmImportWithoutAccountData(activity)) {
+            AppToast.makeText(activity, "Dữ liệu Khách vẫn được giữ, lần đăng nhập sau sẽ hỏi lại", AppToast.LENGTH_LONG).show()
+            return
+        }
+
+        val result = data.mergeGuestInto(uid)
         data.purge(Owner.GUEST) // dọn phần còn lại của Khách (hồ sơ Khách)
-        AppToast.makeText(activity, "Đã nạp $words từ vào tài khoản", AppToast.LENGTH_SHORT).show()
+        val message = buildString {
+            append("Đã nạp ${result.addedWords} từ vào tài khoản")
+            if (result.mergedDecks > 0) append(", gộp ${result.mergedDecks} bộ thẻ trùng tên")
+            if (result.skippedWords > 0) append(", bỏ qua ${result.skippedWords} từ đã có")
+        }
+        AppToast.makeText(activity, message, AppToast.LENGTH_LONG).show()
     }
+
+    /** Tải dữ liệu tài khoản từ Firestore về máy (tối đa 20 giây). Trả về false nếu không có mạng hoặc lỗi */
+    private suspend fun loadAccountData(activity: Activity, uid: String): Boolean {
+        if (!NetworkMonitor.isOnline) return false
+        val loading = MaterialAlertDialogBuilder(activity)
+            .setTitle("Đang tải dữ liệu tài khoản")
+            .setMessage("Đợi chút để gộp với dữ liệu Khách...")
+            .setCancelable(false)
+            .show()
+        val ok = withTimeoutOrNull(20_000) {
+            runCatching { SyncEngine(activity).pullOnly(uid) }.isSuccess
+        } ?: false
+        loading.dismiss()
+        return ok
+    }
+
+    /** Không tải được dữ liệu tài khoản: hỏi có nạp luôn không (có thể bị trùng) hay để sau */
+    private suspend fun confirmImportWithoutAccountData(activity: Activity) =
+        suspendCancellableCoroutine<Boolean> { cont ->
+            MaterialAlertDialogBuilder(activity)
+                .setTitle("Chưa tải được dữ liệu tài khoản")
+                .setMessage(
+                    "Máy đang không có mạng (hoặc mạng quá chậm) nên chưa so được với dữ liệu sẵn có của tài khoản. " +
+                        "Nạp ngay thì có thể bị trùng bộ thẻ, trùng từ.\n\n" +
+                        "Chọn Để sau thì dữ liệu Khách vẫn giữ trên máy, lần đăng nhập sau có mạng app sẽ hỏi lại."
+                )
+                .setCancelable(false)
+                .setNegativeButton("Để sau") { _, _ -> if (cont.isActive) cont.resume(false) }
+                .setPositiveButton("Nạp ngay") { _, _ -> if (cont.isActive) cont.resume(true) }
+                .show()
+        }
 
     /**
      * Đăng nhập Google bằng Credential Manager rồi đổi sang tài khoản Firebase.

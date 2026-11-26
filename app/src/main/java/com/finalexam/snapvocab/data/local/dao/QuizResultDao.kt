@@ -38,6 +38,10 @@ interface QuizResultDao {
     @Query("SELECT uuid FROM quiz_results WHERE ownerId = :owner")
     suspend fun getUuids(owner: String): List<String>
 
+    /** Gộp bộ thẻ: lịch sử ôn tập của bộ cũ trỏ sang bộ mới */
+    @Query("UPDATE quiz_results SET deckId = :to WHERE ownerId = :owner AND deckId = :from")
+    suspend fun moveDeck(owner: String, from: Int, to: Int)
+
     @Query("UPDATE quiz_results SET ownerId = :to, updatedAt = :now WHERE ownerId = :from")
     suspend fun reassignOwner(from: String, to: String, now: Long)
 
