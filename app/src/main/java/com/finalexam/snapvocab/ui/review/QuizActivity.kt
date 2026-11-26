@@ -310,7 +310,7 @@ class QuizActivity : AppCompatActivity() {
         option.txtLetter.setBackgroundResource(
             if (letterSelected) R.drawable.bg_letter_circle_selected else R.drawable.bg_letter_circle
         )
-        option.txtLetter.setTextColor(color(if (letterSelected) R.color.white else R.color.sv_primary))
+        option.txtLetter.setTextColor(color(if (letterSelected) R.color.sv_on_primary else R.color.sv_primary))
 
         when (look) {
             OptionLook.CORRECT -> {

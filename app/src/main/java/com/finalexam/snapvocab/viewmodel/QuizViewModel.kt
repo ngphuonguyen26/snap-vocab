@@ -2,7 +2,9 @@ package com.finalexam.snapvocab.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.finalexam.snapvocab.data.local.entity.QuizResultEntity
 import com.finalexam.snapvocab.data.local.entity.WordEntity
+import com.finalexam.snapvocab.data.repository.ProgressRepository
 import com.finalexam.snapvocab.data.repository.WordRepository
 import com.finalexam.snapvocab.ui.common.Nav
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +51,8 @@ data class QuizState(
 }
 
 class QuizViewModel(
-    private val wordRepository: WordRepository
+    private val wordRepository: WordRepository,
+    private val progressRepository: ProgressRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(QuizState())
@@ -135,6 +138,7 @@ class QuizViewModel(
         val s = _state.value
         if (!s.checked) return
         _state.value = if (s.index + 1 >= s.questions.size) {
+            saveResult(s)
             s.copy(finished = true, finishedAt = System.currentTimeMillis())
         } else {
             s.copy(index = s.index + 1, selected = null, checked = false)
@@ -148,6 +152,21 @@ class QuizViewModel(
         if (ids.isEmpty()) return
         _state.value = QuizState(loading = true, mode = s.mode)
         start(deckId, s.mode, ids.size, ids)
+    }
+
+    /** Lưu điểm lượt ôn vào lịch sử (hiện ở màn Hồ sơ) */
+    private fun saveResult(s: QuizState) {
+        if (s.answers.isEmpty()) return
+        viewModelScope.launch {
+            progressRepository.saveResult(
+                QuizResultEntity(
+                    deckId = deckId,
+                    mode = s.mode.name,
+                    score = s.correctCount,
+                    totalQuestions = s.answers.size
+                )
+            )
+        }
     }
 
     private fun normalize(text: String) = text.trim().lowercase()

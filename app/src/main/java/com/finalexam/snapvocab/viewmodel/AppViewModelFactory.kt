@@ -18,7 +18,7 @@ class AppViewModelFactory(context: Context) : ViewModelProvider.Factory {
 
         val viewModel: ViewModel = when {
             modelClass.isAssignableFrom(HomeViewModel::class.java) ->
-                HomeViewModel(wordRepo, deckRepo)
+                HomeViewModel(wordRepo, deckRepo, ServiceLocator.profileRepository(app))
             modelClass.isAssignableFrom(DeckViewModel::class.java) ->
                 DeckViewModel(deckRepo)
             modelClass.isAssignableFrom(WordViewModel::class.java) ->
@@ -33,11 +33,16 @@ class AppViewModelFactory(context: Context) : ViewModelProvider.Factory {
             modelClass.isAssignableFrom(ReviewViewModel::class.java) ->
                 ReviewViewModel(deckRepo)
             modelClass.isAssignableFrom(QuizViewModel::class.java) ->
-                QuizViewModel(wordRepo)
+                QuizViewModel(wordRepo, ServiceLocator.progressRepository(app))
             modelClass.isAssignableFrom(ScanViewModel::class.java) ->
                 ScanViewModel(
                     app, wordRepo, deckRepo,
                     ServiceLocator.dictionaryApi, ServiceLocator.translateApi, ServiceLocator.geminiVisionApi
+                )
+            modelClass.isAssignableFrom(ProfileViewModel::class.java) ->
+                ProfileViewModel(
+                    ServiceLocator.profileRepository(app), ServiceLocator.progressRepository(app),
+                    wordRepo, deckRepo, ServiceLocator.pendingCount(app)
                 )
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

@@ -28,6 +28,8 @@
 
     <style name="Widget.SnapVocab.Button.Danger" parent="Widget.SnapVocab.Button">
         <item name="backgroundTint">@color/sv_danger</item>
+        <item name="android:textColor">@color/sv_on_danger</item>
+        <item name="iconTint">@color/sv_on_danger</item>
     </style>
 
     <style name="Widget.SnapVocab.Button.Text" parent="Widget.Material3.Button.TextButton">

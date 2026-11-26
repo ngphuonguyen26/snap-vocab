@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.finalexam.snapvocab.databinding.FragmentHomeBinding
+import com.finalexam.snapvocab.ui.auth.UserSession
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.Tab
 import com.finalexam.snapvocab.ui.common.tabHost
@@ -47,6 +48,13 @@ class HomeFragment : Fragment() {
         )
         binding.rvRecent.layoutManager = LinearLayoutManager(requireContext())
         binding.rvRecent.adapter = adapter
+
+        binding.txtAvatar.setOnClickListener { startActivity(Nav.profile(requireContext())) }
+        viewLifecycleOwner.collectWhenStarted(viewModel.profile) { profile ->
+            val name = UserSession.displayName(profile)
+            binding.txtGreeting.text = "Xin chào, $name 👋"
+            binding.txtAvatar.text = UserSession.initials(name)
+        }
 
         binding.btnScan.setOnClickListener { startActivity(Nav.scan(requireContext())) }
         binding.btnDecks.setOnClickListener { tabHost()?.selectTab(Tab.DECKS) }

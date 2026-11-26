@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Màu chế độ TỐI (cùng tên với values/colors.xml).
+        Nguyên tắc theo Material Design dark theme:
+        - Nền xám rất tối pha chút xanh teal (gần #121212), không dùng đen tuyệt đối #000.
+        - Chữ không dùng trắng tuyệt đối (chữ chính ~87%, chữ phụ ~60% độ sáng).
+        - Màu thương hiệu được làm nhạt, giảm độ bão hoà để không bị "chói" trên nền tối.
+        - Lớp càng "nổi" (card, ô nhập) càng sáng hơn nền một chút.
+        - Mọi cặp chữ/nền đều đạt WCAG AA (tương phản >= 4.5:1).
+    -->
+
+    <!-- Brand -->
+    <color name="sv_primary">#5FD4C3</color>
+    <color name="sv_primary_dark">#3DB8A6</color>
+    <color name="sv_on_primary">#00382F</color>
+
+    <!-- Background & surfaces -->
+    <color name="sv_background">#0F1413</color>
+    <color name="sv_surface">#171E1C</color>
+    <color name="sv_surface_variant">#1F2826</color>
+
+    <!-- Text -->
+    <color name="sv_text_primary">#E1E8E6</color>
+    <color name="sv_text_secondary">#9FB1AC</color>
+    <color name="sv_text_hint">#6F817C</color>
+
+    <!-- Supporting colors -->
+    <color name="sv_mint">#143A34</color>
+    <color name="sv_warning">#3A3120</color>
+    <color name="sv_warning_text">#F3D79A</color>
+    <color name="sv_danger">#F0928B</color>
+    <color name="sv_danger_light">#3B1F1D</color>
+    <color name="sv_on_danger">#4A0F0B</color>
+    <color name="sv_border">#2B3633</color>
+    <!-- sv_camera_bg giữ nguyên: màn camera luôn tối -->
+</resources>

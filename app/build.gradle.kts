@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
+    id("com.google.gms.google-services")
 }
 
 // Đọc API key từ local.properties (file này không đưa lên git)
@@ -73,4 +74,15 @@ dependencies {
     // AI nhận diện vật thể + dịch Anh-Việt (ML Kit, chạy trên máy, miễn phí)
     implementation(libs.mlkit.image.labeling)
     implementation(libs.mlkit.translate)
+    // Firebase Authentication (đăng ký / đăng nhập bằng email)
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-auth")
+    // Firestore (đồng bộ dữ liệu theo tài khoản) + WorkManager (đồng bộ chạy nền khi có mạng)
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    // Đăng nhập Google qua Credential Manager
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

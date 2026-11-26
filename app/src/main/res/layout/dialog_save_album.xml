@@ -130,5 +130,5 @@
         android:text="Lưu"
         app:icon="@drawable/ic_check"
         app:iconGravity="textStart"
-        app:iconTint="@color/white" />
+        app:iconTint="@color/sv_on_primary" />
 </LinearLayout>

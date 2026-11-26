@@ -237,7 +237,7 @@
                 android:layout_weight="1"
                 android:text="Đã thuộc"
                 app:icon="@drawable/ic_check"
-                app:iconTint="@color/white" />
+                app:iconTint="@color/sv_on_primary" />
         </LinearLayout>
 
         <LinearLayout

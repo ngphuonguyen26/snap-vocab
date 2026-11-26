@@ -2,9 +2,12 @@ package com.finalexam.snapvocab.ui.common
 
 import android.content.Context
 import android.content.Intent
+import com.finalexam.snapvocab.ui.auth.LoginActivity
+import com.finalexam.snapvocab.ui.auth.RegisterActivity
 import com.finalexam.snapvocab.ui.camera.ScanActivity
 import com.finalexam.snapvocab.ui.flashcard.FlashcardActivity
 import com.finalexam.snapvocab.ui.home.HomeActivity
+import com.finalexam.snapvocab.ui.profile.ProfileActivity
 import com.finalexam.snapvocab.ui.review.QuizActivity
 import com.finalexam.snapvocab.viewmodel.QuizMode
 import com.finalexam.snapvocab.ui.wordbook.AddEditWordActivity
@@ -25,6 +28,18 @@ object Nav {
     fun home(context: Context, tab: Tab = Tab.HOME) = Intent(context, HomeActivity::class.java)
         .putExtra(EXTRA_TAB, tab.name)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+    /** Sau khi đăng nhập/đăng ký: mở Trang chủ và xoá các màn đăng nhập khỏi lịch sử */
+    fun homeAfterLogin(context: Context) = Intent(context, HomeActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+    /** Màn đăng nhập (xoá các màn đang mở, dùng khi chưa đăng nhập hoặc đăng xuất) */
+    fun login(context: Context) = Intent(context, LoginActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+    fun register(context: Context) = Intent(context, RegisterActivity::class.java)
+
+    fun profile(context: Context) = Intent(context, ProfileActivity::class.java)
 
     fun scan(context: Context) = Intent(context, ScanActivity::class.java)
 

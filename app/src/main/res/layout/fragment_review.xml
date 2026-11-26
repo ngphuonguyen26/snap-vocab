@@ -160,7 +160,7 @@
                 android:layout_marginTop="10dp"
                 app:icon="@drawable/ic_play"
                 app:iconGravity="textStart"
-                app:iconTint="@color/white"
+                app:iconTint="@color/sv_on_primary"
                 tools:text="Bắt đầu Quiz · 10 câu" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

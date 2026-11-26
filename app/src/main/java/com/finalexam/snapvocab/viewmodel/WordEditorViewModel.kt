@@ -118,7 +118,7 @@ class WordEditorViewModel(
             SaveResult.Success(wordRepository.insertWord(draft.copy(id = 0)))
         } else {
             wordRepository.updateWord(
-                draft.copy(id = existing.id, isLearned = existing.isLearned, createdAt = existing.createdAt)
+                draft.copy(id = existing.id, uuid = existing.uuid, isLearned = existing.isLearned, createdAt = existing.createdAt)
             )
             SaveResult.Success(existing.id.toLong())
         }
