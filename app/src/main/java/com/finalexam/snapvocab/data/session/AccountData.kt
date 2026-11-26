@@ -13,6 +13,8 @@ class AccountData(private val db: SnapVocabDatabase) {
 
     suspend fun guestWordCount(): Int = db.wordDao().countOnce(Owner.GUEST)
 
+    suspend fun guestDeckCount(): Int = db.deckDao().countOnce(Owner.GUEST)
+
     /** Chuyển dữ liệu Khách sang tài khoản uid và xếp hàng đẩy toàn bộ lên Firestore */
     suspend fun moveGuestDataTo(uid: String) = db.withTransaction {
         val now = System.currentTimeMillis()

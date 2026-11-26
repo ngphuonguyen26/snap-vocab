@@ -2,7 +2,7 @@ package com.finalexam.snapvocab.ui.auth
 
 import android.os.Bundle
 import android.util.Patterns
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.finalexam.snapvocab.data.local.entity.ProfileEntity
@@ -28,7 +28,7 @@ class RegisterActivity : AppCompatActivity() {
                 val error = AuthFlow.signInWithGoogle(this@RegisterActivity)
                 if (error != null) {
                     setLoading(false)
-                    if (error.isNotEmpty()) Toast.makeText(this@RegisterActivity, error, Toast.LENGTH_LONG).show()
+                    if (error.isNotEmpty()) AppToast.makeText(this@RegisterActivity, error, AppToast.LENGTH_LONG).show()
                 }
             }
         }
@@ -55,11 +55,11 @@ class RegisterActivity : AppCompatActivity() {
                 val result = UserSession.auth.createUserWithEmailAndPassword(email, password).await()
                 // Lưu tên lên Firebase (lỗi cũng không sao, tên vẫn lưu trên máy)
                 runCatching { result.user?.updateProfile(userProfileChangeRequest { displayName = name })?.await() }
-                Toast.makeText(this@RegisterActivity, "Đăng ký thành công!", Toast.LENGTH_SHORT).show()
+                AppToast.makeText(this@RegisterActivity, "Đăng ký thành công!", AppToast.LENGTH_SHORT).show()
                 AuthFlow.onSignedIn(this@RegisterActivity, ProfileEntity.PROVIDER_PASSWORD, name)
             } catch (e: Exception) {
                 setLoading(false)
-                Toast.makeText(this@RegisterActivity, UserSession.errorMessage(e), Toast.LENGTH_LONG).show()
+                AppToast.makeText(this@RegisterActivity, UserSession.errorMessage(e), AppToast.LENGTH_LONG).show()
             }
         }
     }

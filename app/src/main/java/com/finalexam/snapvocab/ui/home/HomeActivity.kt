@@ -3,22 +3,17 @@ package com.finalexam.snapvocab.ui.home
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.Fragment
 import com.finalexam.snapvocab.R
-import com.finalexam.snapvocab.data.ServiceLocator
-import com.finalexam.snapvocab.data.sync.SyncScheduler
 import com.finalexam.snapvocab.databinding.ActivityHomeBinding
 import com.finalexam.snapvocab.ui.auth.UserSession
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.Tab
 import com.finalexam.snapvocab.ui.common.TabHost
+import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
 import com.finalexam.snapvocab.ui.deck.DeckListFragment
 import com.finalexam.snapvocab.ui.review.ReviewFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 
 /**
  * Màn chính có thanh điều hướng dưới.
@@ -84,34 +79,8 @@ class HomeActivity : AppCompatActivity(), TabHost {
         })
 
         handleTabIntent(intent)
-        if (UserSession.isLoggedIn) offerGuestData()
-    }
-
-    /** Trên máy còn dữ liệu Khách (hoặc dữ liệu từ trước khi có đăng nhập): hỏi chuyển vào tài khoản */
-    private fun offerGuestData() {
-        val uid = UserSession.ownerId
-        if (UserSession.isGuestPromptDismissed(uid)) return
-        lifecycleScope.launch {
-            val data = ServiceLocator.accountData(this@HomeActivity)
-            if (data.guestItemCount() == 0) return@launch
-            val words = data.guestWordCount()
-            val email = UserSession.auth.currentUser?.email.orEmpty()
-            MaterialAlertDialogBuilder(this@HomeActivity)
-                .setTitle("Chuyển dữ liệu vào tài khoản?")
-                .setMessage(
-                    "Trên máy có $words từ vựng chưa thuộc tài khoản nào (tạo ở chế độ Khách hoặc trước khi có đăng nhập). " +
-                        "Chuyển vào $email để đồng bộ lên mạng?"
-                )
-                .setNegativeButton("Không chuyển") { _, _ -> UserSession.dismissGuestPrompt(uid) }
-                .setPositiveButton("Chuyển") { _, _ ->
-                    lifecycleScope.launch {
-                        data.moveGuestDataTo(uid)
-                        SyncScheduler.requestSync(this@HomeActivity)
-                        Toast.makeText(this@HomeActivity, "Đã chuyển $words từ vào tài khoản", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .show()
-        }
+        // Mở app: kiểm tra các từ còn đang chờ (nếu có)
+        WordCheckCoordinator.onAppOpened()
     }
 
     override fun onNewIntent(intent: Intent) {

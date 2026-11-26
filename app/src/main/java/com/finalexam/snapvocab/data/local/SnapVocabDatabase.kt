@@ -24,7 +24,8 @@ import com.finalexam.snapvocab.data.local.entity.WordEntity
     // v2: thêm cột isLearned, createdAt cho bảng words
     // v3: thêm bảng profile và quiz_results (hồ sơ + lịch sử ôn tập)
     // v4: tách dữ liệu theo tài khoản (uuid, ownerId, updatedAt, isDeleted) + bảng pending_ops để đồng bộ Firestore
-    version = 4,
+    // v5: cột needsCheck cho từ thêm lúc offline / còn thiếu thông tin
+    version = 5,
     exportSchema = false
 )
 abstract class SnapVocabDatabase : RoomDatabase() {

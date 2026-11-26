@@ -23,14 +23,11 @@
                 android:gravity="center"
                 android:orientation="horizontal">
 
-                <TextView
+                <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_primary_button"
-                    android:gravity="center"
-                    android:text="◎"
-                    android:textColor="@color/sv_on_primary"
-                    android:textSize="26sp" />
+                    android:contentDescription="SnapVocab"
+                    android:src="@drawable/ic_app_logo" />
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -3,7 +3,7 @@ package com.finalexam.snapvocab.ui.profile
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -15,6 +15,8 @@ import com.finalexam.snapvocab.ui.auth.AuthFlow
 import com.finalexam.snapvocab.ui.auth.UserSession
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.ThemeManager
+import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
+import com.finalexam.snapvocab.utils.NetworkMonitor
 import com.finalexam.snapvocab.utils.collectWhenStarted
 import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
 import com.finalexam.snapvocab.viewmodel.ProfileViewModel
@@ -78,6 +80,15 @@ class ProfileActivity : AppCompatActivity() {
 
         setupSync(guest)
 
+        binding.btnRecheckWords.setOnClickListener {
+            if (!NetworkMonitor.isOnline) {
+                AppToast.makeText(this, "Cần có mạng để kiểm tra sổ từ", AppToast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            AppToast.makeText(this, "Đang kiểm tra sổ từ…", AppToast.LENGTH_SHORT).show()
+            WordCheckCoordinator.recheckAll()
+        }
+
         binding.btnSaveName.setOnClickListener {
             val name = binding.edtName.text?.toString()?.trim().orEmpty()
             if (name.isEmpty()) {
@@ -87,7 +98,7 @@ class ProfileActivity : AppCompatActivity() {
             binding.tilName.error = null
             viewModel.saveName(name, email)
             if (!guest) UserSession.auth.currentUser?.updateProfile(userProfileChangeRequest { displayName = name })
-            Toast.makeText(this, "Đã lưu tên", Toast.LENGTH_SHORT).show()
+            AppToast.makeText(this, "Đã lưu tên", AppToast.LENGTH_SHORT).show()
         }
 
         setupThemeToggle()
@@ -110,7 +121,7 @@ class ProfileActivity : AppCompatActivity() {
         }
         binding.btnSyncNow.setOnClickListener {
             SyncScheduler.requestSync(this)
-            Toast.makeText(this, "Đang đồng bộ…", Toast.LENGTH_SHORT).show()
+            AppToast.makeText(this, "Đang đồng bộ…", AppToast.LENGTH_SHORT).show()
         }
     }
 

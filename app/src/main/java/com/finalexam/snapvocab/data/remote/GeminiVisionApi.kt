@@ -31,6 +31,27 @@ class GeminiVisionApi(private val apiKey: String) {
         val confidence: Float
     )
 
+    /** Kết quả kiểm tra một thẻ từ (từ tiếng Anh + nghĩa người dùng gõ) */
+    data class PairCheck(
+        /** false nếu không phải từ tiếng Anh có thật (kể cả sau khi sửa chính tả) */
+        val isRealWord: Boolean,
+        /** Từ tiếng Anh đã sửa chính tả */
+        val english: String,
+        /** Nghĩa người dùng gõ có đúng với từ tiếng Anh không (chấp nhận đồng nghĩa, từ vùng miền) */
+        val meaningMatches: Boolean,
+        /** Nghĩa người dùng gõ, đã sửa dấu/chính tả tiếng Việt, giữ nguyên ý (vd "Cai ban" -> "cái bàn") */
+        val typedVietnameseFixed: String,
+        val vietnamese: String,
+        val ipa: String,
+        val exampleEnglish: String,
+        val exampleVietnamese: String,
+        /** Nếu nghĩa sai: từ tiếng Anh đúng cho nghĩa người dùng đã gõ (để tạo thêm thẻ mới) */
+        val englishForMeaning: String,
+        val ipaForMeaning: String,
+        val exampleEnglishForMeaning: String,
+        val exampleVietnameseForMeaning: String
+    )
+
     /** Lỗi khi gọi Gemini. canTryNextModel = true nghĩa là thử model khác có thể thành công */
     class GeminiException(message: String, val canTryNextModel: Boolean) : IOException(message)
 
@@ -64,6 +85,70 @@ class GeminiVisionApi(private val apiKey: String) {
         val parts = JSONArray().put(JSONObject().put("text", describePrompt(english, vietnamese, existingAlbums)))
         val json = generate(parts, wordSchema())
         parseWord(JSONObject(json))
+    }
+
+    /**
+     * Kiểm tra thẻ từ: sửa chính tả, xem nghĩa tiếng Việt có đúng không, điền phần còn thiếu.
+     * Nghĩa sai thì trả thêm từ tiếng Anh đúng cho nghĩa đó (vd "fork" + "cái thìa" -> fork = cái nĩa, spoon = cái thìa).
+     */
+    suspend fun checkPair(english: String, vietnamese: String): PairCheck = withContext(Dispatchers.IO) {
+        val parts = JSONArray().put(JSONObject().put("text", checkPrompt(english, vietnamese)))
+        val o = JSONObject(generate(parts, pairSchema()))
+        fun ipaOf(key: String) = o.optString(key).trim().let { if (it.isNotEmpty() && !it.startsWith("/")) "/$it/" else it }
+        PairCheck(
+            isRealWord = o.optBoolean("isRealWord", true),
+            english = o.optString("english").trim().lowercase().ifBlank { english.trim().lowercase() },
+            meaningMatches = o.optBoolean("meaningMatches", true),
+            typedVietnameseFixed = o.optString("typedVietnameseFixed").trim(),
+            vietnamese = o.optString("vietnamese").trim(),
+            ipa = ipaOf("ipa"),
+            exampleEnglish = o.optString("exampleEnglish").trim(),
+            exampleVietnamese = o.optString("exampleVietnamese").trim(),
+            englishForMeaning = o.optString("englishForMeaning").trim().lowercase(),
+            ipaForMeaning = ipaOf("ipaForMeaning"),
+            exampleEnglishForMeaning = o.optString("exampleEnglishForMeaning").trim(),
+            exampleVietnameseForMeaning = o.optString("exampleVietnameseForMeaning").trim()
+        )
+    }
+
+    /**
+     * Kiểm tra nhiều thẻ trong MỘT lần gọi (tránh vượt giới hạn số lần gọi/phút của gói miễn phí).
+     * Trả về map: vị trí trong danh sách -> kết quả.
+     */
+    suspend fun checkPairs(cards: List<Pair<String, String>>): Map<Int, PairCheck> = withContext(Dispatchers.IO) {
+        if (cards.isEmpty()) return@withContext emptyMap()
+        val parts = JSONArray().put(JSONObject().put("text", checkListPrompt(cards)))
+        val schema = JSONObject()
+            .put("type", "ARRAY")
+            .put("items", pairSchema().also { item ->
+                item.getJSONObject("properties").put("index", JSONObject().put("type", "INTEGER"))
+                item.put("required", item.getJSONArray("required").put("index"))
+            })
+        val array = JSONArray(generate(parts, schema))
+        (0 until array.length()).mapNotNull { i ->
+            val o = array.getJSONObject(i)
+            val index = o.optInt("index", -1)
+            val card = cards.getOrNull(index) ?: return@mapNotNull null
+            index to parsePair(o, card.first)
+        }.toMap()
+    }
+
+    private fun parsePair(o: JSONObject, typedEnglish: String): PairCheck {
+        fun ipaOf(key: String) = o.optString(key).trim().let { if (it.isNotEmpty() && !it.startsWith("/")) "/$it/" else it }
+        return PairCheck(
+            isRealWord = o.optBoolean("isRealWord", true),
+            english = o.optString("english").trim().lowercase().ifBlank { typedEnglish.trim().lowercase() },
+            meaningMatches = o.optBoolean("meaningMatches", true),
+            typedVietnameseFixed = o.optString("typedVietnameseFixed").trim(),
+            vietnamese = o.optString("vietnamese").trim(),
+            ipa = ipaOf("ipa"),
+            exampleEnglish = o.optString("exampleEnglish").trim(),
+            exampleVietnamese = o.optString("exampleVietnamese").trim(),
+            englishForMeaning = o.optString("englishForMeaning").trim().lowercase(),
+            ipaForMeaning = ipaOf("ipaForMeaning"),
+            exampleEnglishForMeaning = o.optString("exampleEnglishForMeaning").trim(),
+            exampleVietnameseForMeaning = o.optString("exampleVietnameseForMeaning").trim()
+        )
     }
 
     // ---------------- Gọi API ----------------
@@ -145,6 +230,21 @@ class GeminiVisionApi(private val apiKey: String) {
         )
         .put("required", JSONArray(listOf("english", "vietnamese", "ipa", "album", "confidence")))
 
+    private fun pairSchema(): JSONObject {
+        val fields = listOf(
+            "english", "typedVietnameseFixed", "vietnamese", "ipa", "exampleEnglish", "exampleVietnamese",
+            "englishForMeaning", "ipaForMeaning", "exampleEnglishForMeaning", "exampleVietnameseForMeaning"
+        )
+        val props = JSONObject()
+            .put("isRealWord", JSONObject().put("type", "BOOLEAN"))
+            .put("meaningMatches", JSONObject().put("type", "BOOLEAN"))
+        fields.forEach { props.put(it, JSONObject().put("type", "STRING")) }
+        return JSONObject()
+            .put("type", "OBJECT")
+            .put("properties", props)
+            .put("required", JSONArray(listOf("isRealWord", "english", "meaningMatches", "vietnamese", "ipa")))
+    }
+
     // ---------------- Đọc kết quả ----------------
 
     private fun extractText(response: String): String {
@@ -217,6 +317,42 @@ class GeminiVisionApi(private val apiKey: String) {
         ${albumRule(existingAlbums)}
         - confidence: number from 0 to 1
         Return an empty array if there is no recognizable object.
+    """.trimIndent()
+
+    private fun checkListPrompt(cards: List<Pair<String, String>>): String {
+        val list = cards.mapIndexed { i, (en, vi) ->
+            "$i. English: \"$en\" | Vietnamese typed: \"${vi.ifBlank { "(empty)" }}\""
+        }.joinToString("\n")
+        return checkPrompt("(see list)", "(see list)")
+            .replace(
+                "A Vietnamese student saved this vocabulary card in their notebook:",
+                "A Vietnamese student saved these vocabulary cards in their notebook (index. card):\n$list\n" +
+                    "Check EVERY card and return an array with one object per card, including its index. Ignore these two lines:"
+            )
+            .replace("Check the card and return one object:", "For each card return:")
+    }
+
+    private fun checkPrompt(english: String, vietnamese: String) = """
+        A Vietnamese student saved this vocabulary card in their notebook:
+        - English: "$english"
+        - Vietnamese meaning they typed: "${vietnamese.ifBlank { "(empty)" }}"
+        Check the card and return one object:
+        - isRealWord: false only if the English is not a real English word or phrase even after fixing spelling
+        - english: the English word, lowercase, with obvious spelling mistakes fixed
+        - meaningMatches: true if the typed Vietnamese is an acceptable meaning of the English word.
+          Be lenient: synonyms, regional variants (e.g. "cái dĩa" and "cái nĩa" both mean fork) and missing
+          classifiers ("nĩa" vs "cái nĩa") are correct. Return true when the typed meaning is empty.
+          Return false only when it clearly means something else (e.g. "fork" typed as "cái thìa").
+        - typedVietnameseFixed: the typed Vietnamese rewritten with correct Vietnamese diacritics and spelling,
+          keeping the same words and meaning, lowercase (e.g. "Cai ban" -> "cái bàn", "cai nia" -> "cái nĩa").
+          Do not replace it with a synonym. Empty string if the typed meaning is empty.
+        - vietnamese: short natural Vietnamese meaning of the English word
+        - ipa: IPA pronunciation of the English word between slashes
+        - exampleEnglish: one short, simple example sentence using the English word
+        - exampleVietnamese: Vietnamese translation of that sentence
+        - If meaningMatches is false: englishForMeaning = the most common English word for the typed Vietnamese
+          meaning, with ipaForMeaning, exampleEnglishForMeaning, exampleVietnameseForMeaning for that word.
+          If meaningMatches is true, return empty strings for these four fields.
     """.trimIndent()
 
     private fun describePrompt(english: String, vietnamese: String, existingAlbums: List<String>): String {

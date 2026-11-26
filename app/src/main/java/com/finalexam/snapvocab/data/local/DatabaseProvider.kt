@@ -117,6 +117,15 @@ object DatabaseProvider {
         }
     }
 
+    /** v4 -> v5: thêm cột needsCheck và đánh dấu kiểm tra lại toàn bộ từ đang có */
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `words` ADD COLUMN `needsCheck` INTEGER NOT NULL DEFAULT 0")
+            // Kiểm tra lại toàn bộ từ đang có một lần (chính tả, nghĩa, phần còn thiếu)
+            db.execSQL("UPDATE `words` SET `needsCheck` = 1 WHERE `isDeleted` = 0")
+        }
+    }
+
     fun getDatabase(context: Context): SnapVocabDatabase {
         return INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
@@ -124,7 +133,7 @@ object DatabaseProvider {
                 SnapVocabDatabase::class.java,
                 "snapvocab_database"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 // Lưới an toàn khi đang phát triển: nếu thiếu migration thì tạo lại DB thay vì crash
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()

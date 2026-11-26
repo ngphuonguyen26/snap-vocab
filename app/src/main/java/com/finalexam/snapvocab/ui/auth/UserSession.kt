@@ -17,7 +17,6 @@ object UserSession {
 
     private const val PREFS = "snapvocab_session"
     private const val KEY_GUEST = "guest_mode"
-    private const val KEY_GUEST_PROMPT = "guest_prompt_dismissed_"
 
     private lateinit var prefs: SharedPreferences
 
@@ -40,10 +39,6 @@ object UserSession {
     fun startGuest() = prefs.edit().putBoolean(KEY_GUEST, true).apply()
 
     fun endGuest() = prefs.edit().putBoolean(KEY_GUEST, false).apply()
-
-    fun isGuestPromptDismissed(uid: String) = prefs.getBoolean(KEY_GUEST_PROMPT + uid, false)
-
-    fun dismissGuestPrompt(uid: String) = prefs.edit().putBoolean(KEY_GUEST_PROMPT + uid, true).apply()
 
     /** Tên hiển thị: tên đã lưu trên máy -> tên trên Firebase -> phần trước @ của email */
     fun displayName(profile: ProfileEntity?): String {

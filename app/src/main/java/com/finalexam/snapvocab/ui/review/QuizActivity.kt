@@ -5,7 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -143,7 +143,7 @@ class QuizActivity : AppCompatActivity() {
         if (s.loading) return
 
         if (s.questions.isEmpty()) {
-            Toast.makeText(this, "Chưa có từ phù hợp để ôn. Hãy thêm nghĩa cho từ trong sổ từ.", Toast.LENGTH_LONG).show()
+            AppToast.makeText(this, "Chưa có từ phù hợp để ôn. Hãy thêm nghĩa cho từ trong sổ từ.", AppToast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -343,7 +343,7 @@ class QuizActivity : AppCompatActivity() {
 
     private fun speak(text: String) {
         if (!speaker.speak(text)) {
-            Toast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", Toast.LENGTH_SHORT).show()
+            AppToast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", AppToast.LENGTH_SHORT).show()
         }
     }
 

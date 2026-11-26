@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,7 +50,7 @@ class ScanActivity : AppCompatActivity() {
         if (granted) startCamera()
         else {
             binding.txtScanSub.text = "Chưa có quyền camera. Bạn vẫn có thể chọn ảnh từ thư viện."
-            Toast.makeText(this, "Cần quyền camera để chụp ảnh", Toast.LENGTH_LONG).show()
+            AppToast.makeText(this, "Cần quyền camera để chụp ảnh", AppToast.LENGTH_LONG).show()
         }
     }
 
@@ -226,7 +226,7 @@ class ScanActivity : AppCompatActivity() {
                 if (summary.createdDecks.isNotEmpty()) append(" · tạo bộ mới: ${summary.createdDecks.joinToString()}")
                 if (summary.duplicated > 0) append(" (${summary.duplicated} từ đã có sẵn)")
             }
-            Toast.makeText(this@ScanActivity, message, Toast.LENGTH_LONG).show()
+            AppToast.makeText(this@ScanActivity, message, AppToast.LENGTH_LONG).show()
 
             if (summary.added > 0 && summary.mainDeckId > 0) {
                 startActivity(Nav.words(this@ScanActivity, summary.mainDeckId, summary.mainDeckName))
@@ -237,7 +237,7 @@ class ScanActivity : AppCompatActivity() {
         }
     }
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: String) = AppToast.makeText(this, message, AppToast.LENGTH_SHORT).show()
 
     override fun onDestroy() {
         speaker.shutdown()

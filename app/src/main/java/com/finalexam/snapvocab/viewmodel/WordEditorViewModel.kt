@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.data.local.entity.WordEntity
 import com.finalexam.snapvocab.data.remote.DictionaryApi
+import com.finalexam.snapvocab.data.remote.OfflineTranslator
 import com.finalexam.snapvocab.data.remote.GeminiVisionApi
 import com.finalexam.snapvocab.data.remote.TranslateApi
 import com.finalexam.snapvocab.data.repository.DeckRepository
 import com.finalexam.snapvocab.data.repository.WordRepository
 import com.finalexam.snapvocab.utils.AlbumTarget
+import com.finalexam.snapvocab.utils.NetworkMonitor
 import com.finalexam.snapvocab.utils.SaveResult
 import com.finalexam.snapvocab.utils.WordCategorizer
 
@@ -20,9 +22,15 @@ data class AutoFillResult(
     val exampleEnglish: String,
     val exampleVietnamese: String,
     val album: AlbumTarget?,
-    /** "Gemini" hoặc "Từ điển online" */
+    /** "Gemini", "Từ điển online" hoặc SOURCE_OFFLINE */
     val source: String
-)
+) {
+    val isOffline: Boolean get() = source == SOURCE_OFFLINE
+
+    companion object {
+        const val SOURCE_OFFLINE = "bản dịch trên máy"
+    }
+}
 
 /** ViewModel cho màn Thêm từ mới / Sửa từ vựng */
 class WordEditorViewModel(
@@ -47,6 +55,7 @@ class WordEditorViewModel(
      */
     suspend fun autoFill(english: String, vietnamese: String): AutoFillResult? {
         val decks = deckRepository.getAllDecksOnce()
+        if (!NetworkMonitor.isOnline) return autoFillOffline(english, vietnamese, decks)
 
         if (geminiApi.isConfigured) {
             try {
@@ -70,6 +79,31 @@ class WordEditorViewModel(
         return autoFillWithDictionary(english, vietnamese, decks)
     }
 
+    /**
+     * Không có mạng: chỉ điền được nghĩa (dịch trên máy bằng ML Kit).
+     * Phiên âm + ví dụ để trống, khi có mạng app sẽ kiểm tra và đề nghị bổ sung.
+     */
+    private suspend fun autoFillOffline(
+        english: String,
+        vietnamese: String,
+        decks: List<DeckEntity>
+    ): AutoFillResult? {
+        val word = english.trim().ifBlank {
+            OfflineTranslator.viToEn(vietnamese)?.lowercase()?.trimEnd('.') ?: return null
+        }
+        val meaning = vietnamese.trim().ifBlank { OfflineTranslator.enToVi(word)?.lowercase().orEmpty() }
+        if (meaning.isBlank()) return null
+        return AutoFillResult(
+            english = word,
+            vietnamese = meaning,
+            ipa = "",
+            exampleEnglish = "",
+            exampleVietnamese = "",
+            album = WordCategorizer.categoryOf(word)?.let { WordCategorizer.resolve(it.first, decks) },
+            source = AutoFillResult.SOURCE_OFFLINE
+        )
+    }
+
     private suspend fun autoFillWithDictionary(
         english: String,
         vietnamese: String,
@@ -84,7 +118,9 @@ class WordEditorViewModel(
         val entry = (dictionaryApi.lookup(word) as? DictionaryApi.Result.Found)?.entry
 
         // 3. Dịch nghĩa (nếu thiếu) và câu ví dụ sang tiếng Việt
-        val meaning = vietnamese.trim().ifBlank { translateApi.translateEnToVi(word)?.lowercase().orEmpty() }
+        val meaning = vietnamese.trim().ifBlank {
+            (translateApi.translateEnToVi(word) ?: OfflineTranslator.enToVi(word))?.lowercase().orEmpty()
+        }
         val exampleVi = entry?.example?.takeIf { it.isNotBlank() }
             ?.let { translateApi.translateEnToVi(it).orEmpty() }.orEmpty()
 

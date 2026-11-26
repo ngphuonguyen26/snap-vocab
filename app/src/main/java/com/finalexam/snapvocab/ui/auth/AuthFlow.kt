@@ -1,6 +1,7 @@
 package com.finalexam.snapvocab.ui.auth
 
 import android.app.Activity
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -11,12 +12,17 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.finalexam.snapvocab.R
 import com.finalexam.snapvocab.data.ServiceLocator
 import com.finalexam.snapvocab.data.local.entity.ProfileEntity
+import com.finalexam.snapvocab.data.session.Owner
 import com.finalexam.snapvocab.data.sync.SyncScheduler
 import com.finalexam.snapvocab.ui.common.Nav
+import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
+import kotlin.coroutines.resume
 
 /** Các bước dùng chung sau khi đăng nhập / đăng xuất, và đăng nhập Google */
 object AuthFlow {
@@ -33,10 +39,46 @@ object AuthFlow {
             ?: user.email?.substringBefore("@").orEmpty()
         repo.saveProfile(displayName, user.email.orEmpty(), provider)
 
+        offerGuestImport(activity, user.uid, user.email.orEmpty())
+
         SyncScheduler.schedulePeriodic(activity)
         SyncScheduler.requestSync(activity)
         activity.startActivity(Nav.homeAfterLogin(activity))
         activity.finish()
+        // Vừa đăng nhập: kiểm tra các từ đang chờ (chính tả, nghĩa, phần còn thiếu)
+        WordCheckCoordinator.maybeRun(force = true)
+    }
+
+    /**
+     * Khách có dữ liệu trên máy -> cho chọn nạp vào tài khoản vừa đăng nhập.
+     * Nạp: chuyển toàn bộ bộ thẻ/từ/lịch sử sang tài khoản (xếp hàng đồng bộ lên Firestore) rồi xoá phần Khách.
+     * Không nạp: dữ liệu Khách để riêng trên máy, đăng xuất rồi chọn "Dùng thử" vẫn thấy.
+     * Khách không có dữ liệu: không hỏi gì.
+     */
+    private suspend fun offerGuestImport(activity: Activity, uid: String, email: String) {
+        val data = ServiceLocator.accountData(activity)
+        if (data.guestItemCount() == 0) return
+        val words = data.guestWordCount()
+        val decks = data.guestDeckCount()
+
+        val accepted = suspendCancellableCoroutine<Boolean> { cont ->
+            MaterialAlertDialogBuilder(activity)
+                .setTitle("Nạp dữ liệu Khách vào tài khoản?")
+                .setMessage(
+                    "Trên máy có $words từ vựng trong $decks bộ thẻ tạo ở chế độ Khách.\n\n" +
+                        "Nạp vào tài khoản $email để lưu và đồng bộ lên mạng. " +
+                        "Nạp xong, dữ liệu Khách trên máy sẽ được xoá."
+                )
+                .setCancelable(false)
+                .setNegativeButton("Không nạp") { _, _ -> if (cont.isActive) cont.resume(false) }
+                .setPositiveButton("Nạp vào tài khoản") { _, _ -> if (cont.isActive) cont.resume(true) }
+                .show()
+        }
+        if (!accepted) return
+
+        data.moveGuestDataTo(uid)
+        data.purge(Owner.GUEST) // dọn phần còn lại của Khách (hồ sơ Khách)
+        AppToast.makeText(activity, "Đã nạp $words từ vào tài khoản", AppToast.LENGTH_SHORT).show()
     }
 
     /**

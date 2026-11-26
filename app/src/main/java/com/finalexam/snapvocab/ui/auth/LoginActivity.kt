@@ -2,7 +2,7 @@ package com.finalexam.snapvocab.ui.auth
 
 import android.os.Bundle
 import android.util.Patterns
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.finalexam.snapvocab.data.local.entity.ProfileEntity
@@ -48,11 +48,11 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 UserSession.auth.signInWithEmailAndPassword(email, password).await()
-                Toast.makeText(this@LoginActivity, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
+                AppToast.makeText(this@LoginActivity, "Đăng nhập thành công!", AppToast.LENGTH_SHORT).show()
                 AuthFlow.onSignedIn(this@LoginActivity, ProfileEntity.PROVIDER_PASSWORD)
             } catch (e: Exception) {
                 setLoading(false)
-                Toast.makeText(this@LoginActivity, UserSession.errorMessage(e), Toast.LENGTH_LONG).show()
+                AppToast.makeText(this@LoginActivity, UserSession.errorMessage(e), AppToast.LENGTH_LONG).show()
             }
         }
     }
@@ -63,7 +63,7 @@ class LoginActivity : AppCompatActivity() {
             val error = AuthFlow.signInWithGoogle(this@LoginActivity)
             if (error != null) {
                 setLoading(false)
-                if (error.isNotEmpty()) Toast.makeText(this@LoginActivity, error, Toast.LENGTH_LONG).show()
+                if (error.isNotEmpty()) AppToast.makeText(this@LoginActivity, error, AppToast.LENGTH_LONG).show()
             }
         }
     }
@@ -78,7 +78,7 @@ class LoginActivity : AppCompatActivity() {
             .addOnCompleteListener(this) { task ->
                 val msg = if (task.isSuccessful) "Đã gửi email đặt lại mật khẩu tới $email"
                 else UserSession.errorMessage(task.exception)
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                AppToast.makeText(this, msg, AppToast.LENGTH_LONG).show()
             }
     }
 

@@ -1,5 +1,6 @@
 package com.finalexam.snapvocab.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -51,10 +52,22 @@ data class WordEntity(
 
     val updatedAt: Long = System.currentTimeMillis(),
 
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+
+    /**
+     * Cần kiểm tra lại khi có mạng: lưu lúc offline, hoặc còn thiếu nghĩa / phiên âm / ví dụ.
+     * Chỉ dùng trên máy (không đồng bộ lên Firestore).
+     */
+    @ColumnInfo(defaultValue = "0")
+    val needsCheck: Boolean = false
 ) {
     companion object {
         /** Nghĩa tạm khi quét mà chưa dịch được */
         const val NO_MEANING = "(chưa có nghĩa)"
+
+        /** Thiếu nghĩa, phiên âm hoặc câu ví dụ */
+        fun isIncomplete(word: WordEntity) =
+            word.vietnameseMeaning.isBlank() || word.vietnameseMeaning == NO_MEANING ||
+                word.ipa.isBlank() || word.exampleEnglish.isBlank()
     }
 }

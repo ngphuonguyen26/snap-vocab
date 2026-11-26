@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,7 +42,7 @@ class HomeFragment : Fragment() {
             onClick = { word -> startActivity(Nav.editWord(requireContext(), word.id)) },
             onSpeak = { word ->
                 if (speaker?.speak(word.englishWord) != true) {
-                    Toast.makeText(requireContext(), "Máy chưa có giọng đọc tiếng Anh", Toast.LENGTH_SHORT).show()
+                    AppToast.makeText(requireContext(), "Máy chưa có giọng đọc tiếng Anh", AppToast.LENGTH_SHORT).show()
                 }
             }
         )

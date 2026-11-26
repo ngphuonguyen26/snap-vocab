@@ -2,7 +2,7 @@ package com.finalexam.snapvocab.ui.flashcard
 
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -46,7 +46,7 @@ class FlashcardActivity : AppCompatActivity() {
         binding.btnSpeak.setOnClickListener {
             val word = viewModel.state.value.current?.englishWord.orEmpty()
             if (!speaker.speak(word)) {
-                Toast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", Toast.LENGTH_SHORT).show()
+                AppToast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", AppToast.LENGTH_SHORT).show()
             }
         }
         binding.btnKnown.setOnClickListener { viewModel.answer(true) }

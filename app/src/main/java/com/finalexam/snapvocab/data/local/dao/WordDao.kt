@@ -89,4 +89,17 @@ interface WordDao {
 
     @Query("DELETE FROM words WHERE ownerId = :owner")
     suspend fun deleteForOwner(owner: String)
+
+    /** Từ cần kiểm tra lại khi có mạng (cũ nhất trước) */
+    @Query("SELECT * FROM words WHERE ownerId = :owner AND isDeleted = 0 AND needsCheck = 1 ORDER BY createdAt ASC LIMIT :limit")
+    suspend fun getNeedsCheck(owner: String, limit: Int): List<WordEntity>
+
+    @Query("SELECT COUNT(*) FROM words WHERE ownerId = :owner AND isDeleted = 0 AND needsCheck = 1")
+    suspend fun countNeedsCheck(owner: String): Int
+
+    @Query("UPDATE words SET needsCheck = 1 WHERE ownerId = :owner AND isDeleted = 0")
+    suspend fun markAllForCheck(owner: String)
+
+    @Query("UPDATE words SET needsCheck = 0 WHERE id IN (:ids)")
+    suspend fun markChecked(ids: List<Int>)
 }

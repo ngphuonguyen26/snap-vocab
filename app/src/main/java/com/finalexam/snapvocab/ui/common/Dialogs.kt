@@ -5,7 +5,6 @@ import android.content.DialogInterface
 import android.view.LayoutInflater
 import android.view.WindowManager
 import android.widget.EditText
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -101,10 +100,10 @@ object Dialogs {
                     )) {
                         is SaveResult.Success -> {
                             dialog.dismiss()
-                            Toast.makeText(
+                            AppToast.makeText(
                                 activity,
                                 if (existing == null) "Đã tạo bộ thẻ" else "Đã cập nhật bộ thẻ",
-                                Toast.LENGTH_SHORT
+                                AppToast.LENGTH_SHORT
                             ).show()
                             onSaved(result.id)
                         }

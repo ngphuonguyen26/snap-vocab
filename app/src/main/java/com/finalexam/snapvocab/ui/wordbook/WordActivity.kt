@@ -3,7 +3,7 @@ package com.finalexam.snapvocab.ui.wordbook
 import android.os.Bundle
 import android.view.View
 import android.widget.PopupMenu
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
@@ -76,7 +76,7 @@ class WordActivity : AppCompatActivity() {
         binding.btnStudy.setOnClickListener {
             val deck = currentDeck ?: return@setOnClickListener
             if (deck.wordCount == 0) {
-                Toast.makeText(this, "Thêm ít nhất một từ để ôn tập nhé", Toast.LENGTH_SHORT).show()
+                AppToast.makeText(this, "Thêm ít nhất một từ để ôn tập nhé", AppToast.LENGTH_SHORT).show()
             } else {
                 startActivity(Nav.flashcard(this, deck.deck.id, deck.deck.name))
             }
@@ -151,7 +151,7 @@ class WordActivity : AppCompatActivity() {
             message = "Từ này sẽ bị xóa khỏi bộ thẻ và không thể khôi phục."
         ) {
             viewModel.deleteWord(word)
-            Toast.makeText(this, "Đã xóa \"${word.englishWord}\"", Toast.LENGTH_SHORT).show()
+            AppToast.makeText(this, "Đã xóa \"${word.englishWord}\"", AppToast.LENGTH_SHORT).show()
         }
     }
 
@@ -159,12 +159,12 @@ class WordActivity : AppCompatActivity() {
         viewModel.toggleLearned(word)
         val msg = if (word.isLearned) "Đã chuyển \"${word.englishWord}\" về Cần ôn"
         else "Đã đánh dấu \"${word.englishWord}\" là Đã thuộc"
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        AppToast.makeText(this, msg, AppToast.LENGTH_SHORT).show()
     }
 
     private fun speak(text: String) {
         if (!speaker.speak(text)) {
-            Toast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", Toast.LENGTH_SHORT).show()
+            AppToast.makeText(this, "Máy chưa có giọng đọc tiếng Anh", AppToast.LENGTH_SHORT).show()
         }
     }
 

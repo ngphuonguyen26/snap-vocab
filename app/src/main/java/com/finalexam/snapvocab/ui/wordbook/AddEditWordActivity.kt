@@ -4,7 +4,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
-import android.widget.Toast
+import com.finalexam.snapvocab.ui.common.AppToast
+import com.finalexam.snapvocab.utils.NetworkMonitor
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -80,7 +81,7 @@ class AddEditWordActivity : AppCompatActivity() {
             if (isEdit) {
                 val word = viewModel.loadWord(wordId)
                 if (word == null) {
-                    Toast.makeText(this@AddEditWordActivity, "Không tìm thấy từ này", Toast.LENGTH_SHORT).show()
+                    AppToast.makeText(this@AddEditWordActivity, "Không tìm thấy từ này", AppToast.LENGTH_SHORT).show()
                     finish()
                     return@launch
                 }
@@ -165,7 +166,11 @@ class AddEditWordActivity : AppCompatActivity() {
             setAutoFillLoading(false)
 
             if (result == null) {
-                toast("Không tìm thấy \"${english.ifEmpty { meaning }}\". Kiểm tra chính tả hoặc kết nối mạng.")
+                toast(
+                    if (!NetworkMonitor.isOnline)
+                        "Không có mạng và chưa có gói dịch trên máy. Bạn tự nhập nghĩa nhé, khi có mạng app sẽ kiểm tra và bổ sung."
+                    else "Không tìm thấy \"${english.ifEmpty { meaning }}\". Kiểm tra chính tả rồi thử lại."
+                )
                 return@launch
             }
 
@@ -177,7 +182,11 @@ class AddEditWordActivity : AppCompatActivity() {
             if (binding.edtExampleVi.text.isNullOrBlank()) binding.edtExampleVi.setText(result.exampleVietnamese)
 
             if (editingWord == null) showDeckSuggestion(result.album)
-            toast("Đã điền thông tin (${result.source})")
+            toast(
+                if (result.isOffline)
+                    "Không có mạng: đã điền nghĩa bằng bản dịch trên máy. Phiên âm và ví dụ sẽ được bổ sung khi có mạng."
+                else "Đã điền thông tin (${result.source})"
+            )
         }
     }
 
@@ -256,5 +265,5 @@ class AddEditWordActivity : AppCompatActivity() {
     }
 
     private fun toast(message: String) =
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        AppToast.makeText(this, message, AppToast.LENGTH_SHORT).show()
 }
