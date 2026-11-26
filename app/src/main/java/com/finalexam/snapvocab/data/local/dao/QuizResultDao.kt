@@ -31,6 +31,10 @@ interface QuizResultDao {
     @Query("SELECT COUNT(*) FROM quiz_results WHERE ownerId = :owner")
     suspend fun countOnce(owner: String): Int
 
+    /** Số bài đã làm từ một thời điểm (dùng để biết hôm nay đã ôn chưa) */
+    @Query("SELECT COUNT(*) FROM quiz_results WHERE ownerId = :owner AND completedAt >= :since")
+    suspend fun countSince(owner: String, since: Long): Int
+
     @Query("SELECT uuid FROM quiz_results WHERE ownerId = :owner")
     suspend fun getUuids(owner: String): List<String>
 

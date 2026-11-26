@@ -1,14 +1,22 @@
 package com.finalexam.snapvocab.ui.profile
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import com.finalexam.snapvocab.ui.common.AppToast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.finalexam.snapvocab.data.ServiceLocator
 import com.finalexam.snapvocab.data.sync.SyncScheduler
+import com.finalexam.snapvocab.data.reminder.ReminderNotifier
+import com.finalexam.snapvocab.data.reminder.ReminderScheduler
+import com.finalexam.snapvocab.data.reminder.ReminderSettings
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import com.finalexam.snapvocab.databinding.ActivityProfileBinding
 import com.finalexam.snapvocab.databinding.ItemQuizHistoryBinding
 import com.finalexam.snapvocab.ui.auth.AuthFlow
@@ -34,6 +42,20 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProfileBinding
     private lateinit var viewModel: ProfileViewModel
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+
+    /** Xin quyền thông báo khi bật nhắc học (Android 13 trở lên) */
+    private val reminderPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) enableReminder()
+        else {
+            binding.switchReminder.isChecked = false
+            toast("Bạn chưa cho phép thông báo. Có thể bật lại trong Cài đặt của máy.")
+        }
+    }
+
+    /** Xin quyền khi bấm "Gửi thử" */
+    private val testPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) sendTestReminder() else toast("Bạn chưa cho phép thông báo")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,6 +124,7 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         setupThemeToggle()
+        setupReminder()
 
         // Khách không có gì để đăng xuất: nút đăng nhập nằm ở thẻ đồng bộ
         binding.btnLogout.visibility = if (guest) View.GONE else View.VISIBLE
@@ -159,6 +182,76 @@ class ProfileActivity : AppCompatActivity() {
             finish()
         }
     }
+
+    private fun setupReminder() {
+        binding.switchReminder.isChecked = ReminderSettings.isEnabled(this) && ReminderNotifier.hasPermission(this)
+        renderReminder()
+        binding.switchReminder.setOnCheckedChangeListener { _, checked ->
+            if (checked == ReminderSettings.isEnabled(this) && (!checked || ReminderNotifier.hasPermission(this))) {
+                return@setOnCheckedChangeListener
+            }
+            if (checked) {
+                if (needsPermission()) reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else enableReminder()
+            } else {
+                ReminderSettings.setEnabled(this, false)
+                ReminderScheduler.cancel(this)
+                renderReminder()
+                toast("Đã tắt nhắc học")
+            }
+        }
+        binding.btnReminderTime.setOnClickListener {
+            val picker = MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour(ReminderSettings.hour(this))
+                .setMinute(ReminderSettings.minute(this))
+                .setTitleText("Chọn giờ nhắc học")
+                .build()
+            picker.addOnPositiveButtonClickListener {
+                ReminderSettings.setTime(this, picker.hour, picker.minute)
+                if (ReminderSettings.isEnabled(this)) {
+                    ReminderScheduler.scheduleNext(this)
+                    toast("Sẽ nhắc bạn lúc ${ReminderSettings.timeText(this)} mỗi ngày")
+                }
+                renderReminder()
+            }
+            picker.show(supportFragmentManager, "reminder_time")
+        }
+        binding.btnReminderTest.setOnClickListener {
+            if (needsPermission()) testPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else sendTestReminder()
+        }
+    }
+
+    private fun needsPermission() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderNotifier.hasPermission(this)
+
+    private fun enableReminder() {
+        ReminderSettings.setEnabled(this, true)
+        ReminderScheduler.scheduleNext(this)
+        renderReminder()
+        toast("Sẽ nhắc bạn lúc ${ReminderSettings.timeText(this)} mỗi ngày")
+    }
+
+    private fun sendTestReminder() {
+        if (!ReminderNotifier.canNotify(this)) {
+            toast("Thông báo của app đang bị tắt trong Cài đặt của máy")
+            return
+        }
+        lifecycleScope.launch {
+            ReminderNotifier.showDaily(this@ProfileActivity, force = true)
+            toast("Đã gửi thông báo thử, kéo thanh thông báo xuống để xem")
+        }
+    }
+
+    private fun renderReminder() {
+        val time = ReminderSettings.timeText(this)
+        val on = ReminderSettings.isEnabled(this) && ReminderNotifier.hasPermission(this)
+        binding.txtReminderDesc.text = if (on) "Mỗi ngày lúc $time. Hôm nào đã ôn rồi thì không nhắc." else "Đang tắt"
+        binding.btnReminderTime.text = "Giờ nhắc: $time"
+    }
+
+    private fun toast(message: String) = AppToast.makeText(this, message, AppToast.LENGTH_SHORT).show()
 
     private fun setupThemeToggle() {
         val checkedId = when (ThemeManager.getSavedMode(this)) {

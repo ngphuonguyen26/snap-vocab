@@ -10,6 +10,8 @@ import com.finalexam.snapvocab.utils.NetworkMonitor
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import com.finalexam.snapvocab.ui.common.ThemeManager
+import com.finalexam.snapvocab.data.reminder.ReminderNotifier
+import com.finalexam.snapvocab.data.reminder.ReminderScheduler
 
 class SnapVocabApp : Application() {
 
@@ -23,6 +25,9 @@ class SnapVocabApp : Application() {
         if (NetworkMonitor.isUnmetered) MainScope().launch { OfflineTranslator.prepare() }
         // Áp dụng chế độ Sáng / Tối đã lưu trước khi mở màn hình đầu tiên
         ThemeManager.applySavedTheme(this)
+        // Kênh thông báo nhắc học + hẹn lại lịch nhắc nếu đang bật
+        ReminderNotifier.createChannel(this)
+        ReminderScheduler.ensureScheduled(this)
         // Đã đăng nhập: đồng bộ khi mở app + định kỳ 15 phút (không có mạng thì WorkManager tự chờ)
         if (UserSession.isLoggedIn) {
             SyncScheduler.schedulePeriodic(this)

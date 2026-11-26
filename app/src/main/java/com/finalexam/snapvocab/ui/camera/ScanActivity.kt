@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.databinding.ActivityScanBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
+import com.finalexam.snapvocab.ui.common.Motion
+import com.finalexam.snapvocab.ui.common.SuccessPopup
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.AlbumTarget
 import com.finalexam.snapvocab.utils.ImageUtils
@@ -30,6 +32,10 @@ import com.finalexam.snapvocab.viewmodel.AppViewModelFactory
 import com.finalexam.snapvocab.viewmodel.ScanStatus
 import com.finalexam.snapvocab.viewmodel.ScanUiState
 import com.finalexam.snapvocab.viewmodel.ScanViewModel
+import android.animation.Animator
+import com.finalexam.snapvocab.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Màn "Quét camera": chụp / chọn ảnh -> AI nhận diện -> chọn từ -> lưu vào bộ thẻ */
@@ -43,6 +49,13 @@ class ScanActivity : AppCompatActivity() {
     private var imageCapture: ImageCapture? = null
     private var decks: List<DeckEntity> = emptyList()
     private var shownImagePath: String? = null
+
+    // Hiệu ứng theo trạng thái: khung "thở" khi chờ chụp, vạch quét + mèo khi đang nhận diện
+    private var lastStatus: ScanStatus? = null
+    private var frameAnim: Animator? = null
+    private var lineAnim: Animator? = null
+    private var mascotAnim: Animator? = null
+    private var dotsJob: Job? = null
 
     private val cameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -144,6 +157,8 @@ class ScanActivity : AppCompatActivity() {
         }
         val file = ImageUtils.newCaptureFile(this)
         binding.btnCapture.isEnabled = false
+        Motion.flash(binding.viewFlash)
+        Motion.pulse(binding.btnCapture)
 
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
@@ -166,8 +181,10 @@ class ScanActivity : AppCompatActivity() {
         val inCamera = state.status == ScanStatus.CAMERA
         backCallback.isEnabled = !inCamera
 
+        val analyzing = state.status == ScanStatus.ANALYZING
         binding.layoutCameraControls.visibility = if (inCamera) View.VISIBLE else View.GONE
-        binding.viewScanFrame.visibility = if (inCamera) View.VISIBLE else View.GONE
+        binding.viewScanFrame.visibility = if (inCamera || analyzing) View.VISIBLE else View.GONE
+        binding.layoutScanLine.visibility = if (analyzing) View.VISIBLE else View.GONE
         binding.txtScanHint.visibility = if (inCamera) View.VISIBLE else View.GONE
         binding.txtScanSub.visibility = if (inCamera) View.VISIBLE else View.GONE
         binding.layoutAnalyzing.visibility =
@@ -182,6 +199,11 @@ class ScanActivity : AppCompatActivity() {
             binding.imgCaptured.setImageBitmap(bitmap)
         }
         binding.imgCaptured.visibility = if (inCamera || shownImagePath == null) View.GONE else View.VISIBLE
+
+        if (state.status != lastStatus) {
+            lastStatus = state.status
+            playStatusMotion(state.status)
+        }
 
         if (inCamera || state.status == ScanStatus.ANALYZING) return
 
@@ -202,6 +224,55 @@ class ScanActivity : AppCompatActivity() {
         binding.btnSaveWords.visibility = if (state.items.isEmpty()) View.GONE else View.VISIBLE
         binding.btnSaveWords.isEnabled = selected > 0
         binding.btnSaveWords.text = if (selected > 0) "Lưu $selected từ…" else "Chọn từ để lưu"
+    }
+
+    /** Đổi trạng thái thì đổi hiệu ứng: chỉ chạy đúng hiệu ứng của trạng thái hiện tại */
+    private fun playStatusMotion(status: ScanStatus) {
+        stopMotion()
+        binding.viewScanFrame.scaleX = 1f
+        binding.viewScanFrame.scaleY = 1f
+        when (status) {
+            ScanStatus.CAMERA -> frameAnim = Motion.breathe(binding.viewScanFrame)
+            ScanStatus.ANALYZING -> {
+                Motion.popIn(binding.layoutAnalyzing)
+                mascotAnim = Motion.bob(binding.imgScanMascot)
+                binding.layoutScanLine.post {
+                    val travel = (binding.layoutScanLine.height - binding.viewScanLine.height).toFloat()
+                    lineAnim = Motion.sweep(binding.viewScanLine, travel)
+                }
+                dotsJob = lifecycleScope.launch {
+                    var dots = 1
+                    while (true) {
+                        binding.txtAnalyzing.text = "AI đang nhận diện" + ".".repeat(dots)
+                        dots = dots % 3 + 1
+                        delay(450)
+                    }
+                }
+            }
+            else -> {
+                // Khung kết quả trượt lên, các từ tìm được lần lượt hiện ra
+                Motion.slideUp(binding.layoutResult, distanceDp = 120f, duration = 320)
+                binding.rvResults.scheduleLayoutAnimation()
+            }
+        }
+    }
+
+    private fun stopMotion() {
+        listOf(frameAnim, lineAnim, mascotAnim).forEach { Motion.stop(it) }
+        frameAnim = null
+        lineAnim = null
+        mascotAnim = null
+        dotsJob?.cancel()
+        dotsJob = null
+        binding.viewScanLine.translationY = 0f
+        binding.imgScanMascot.translationY = 0f
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Ra khỏi màn hình thì dừng animation lặp; quay lại sẽ chạy lại theo trạng thái
+        stopMotion()
+        lastStatus = null
     }
 
     /** Mở cửa sổ "Lưu vào bộ thẻ (album)" */
@@ -226,12 +297,22 @@ class ScanActivity : AppCompatActivity() {
                 if (summary.createdDecks.isNotEmpty()) append(" · tạo bộ mới: ${summary.createdDecks.joinToString()}")
                 if (summary.duplicated > 0) append(" (${summary.duplicated} từ đã có sẵn)")
             }
-            AppToast.makeText(this@ScanActivity, message, AppToast.LENGTH_LONG).show()
-
-            if (summary.added > 0 && summary.mainDeckId > 0) {
-                startActivity(Nav.words(this@ScanActivity, summary.mainDeckId, summary.mainDeckName))
-                finish()
+            if (summary.added > 0) {
+                // Lưu được từ mới: pop-up chúc mừng rồi mới sang bộ thẻ
+                val details = buildList {
+                    if (summary.createdDecks.isNotEmpty()) add("Tạo bộ mới: ${summary.createdDecks.joinToString()}")
+                    if (summary.duplicated > 0) add("${summary.duplicated} từ đã có sẵn")
+                }.joinToString("\n").ifEmpty { "Vào bộ thẻ để học ngay nhé" }
+                SuccessPopup.show(this@ScanActivity, R.drawable.mascot_turtle_happy, "Đã lưu ${summary.added} từ!", details) {
+                    if (summary.mainDeckId > 0) {
+                        startActivity(Nav.words(this@ScanActivity, summary.mainDeckId, summary.mainDeckName))
+                        finish()
+                    } else {
+                        binding.btnSaveWords.isEnabled = true
+                    }
+                }
             } else {
+                AppToast.makeText(this@ScanActivity, message, AppToast.LENGTH_LONG).show()
                 binding.btnSaveWords.isEnabled = true
             }
         }

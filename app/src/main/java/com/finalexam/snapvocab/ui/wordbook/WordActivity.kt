@@ -13,6 +13,7 @@ import com.finalexam.snapvocab.data.local.entity.WordEntity
 import com.finalexam.snapvocab.data.local.model.DeckWithStats
 import com.finalexam.snapvocab.databinding.ActivityWordBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
+import com.finalexam.snapvocab.ui.common.Motion
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.Speaker
 import com.finalexam.snapvocab.utils.collectWhenStarted
@@ -94,6 +95,7 @@ class WordActivity : AppCompatActivity() {
 
         collectWhenStarted(viewModel.words) { words ->
             adapter.submitList(words)
+            Motion.animateListOnce(binding.rvWords, words.isNotEmpty())
             binding.txtEmpty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
             binding.txtEmpty.text = if ((currentDeck?.wordCount ?: 0) == 0) {
                 "Bộ thẻ chưa có từ nào.\nThêm thủ công hoặc quét camera để bắt đầu."

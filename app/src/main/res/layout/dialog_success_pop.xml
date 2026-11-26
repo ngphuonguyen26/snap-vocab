@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pop-up chúc mừng ngắn (thêm từ, lưu từ sau khi quét) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="32dp">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardPop"
+        style="@style/Widget.SnapVocab.Card"
+        android:layout_width="280dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:cardCornerRadius="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="22dp">
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/imgPopMascot"
+                    android:layout_width="120dp"
+                    android:layout_height="100dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/mascot_turtle_happy" />
+
+                <ImageView
+                    android:id="@+id/imgPopBadge"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="bottom|start"
+                    android:background="@drawable/bg_badge_check"
+                    android:importantForAccessibility="no"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_check"
+                    app:tint="@color/sv_on_primary" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/txtPopTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="@color/sv_text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                tools:text="Đã thêm từ mới!" />
+
+            <TextView
+                android:id="@+id/txtPopMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:textColor="@color/sv_text_secondary"
+                android:textSize="14sp"
+                tools:text="apple - quả táo" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

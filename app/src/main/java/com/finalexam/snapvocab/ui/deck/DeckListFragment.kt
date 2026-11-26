@@ -15,6 +15,7 @@ import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.data.local.model.DeckWithStats
 import com.finalexam.snapvocab.databinding.FragmentDecksBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
+import com.finalexam.snapvocab.ui.common.Motion
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.Tab
 import com.finalexam.snapvocab.ui.common.tabHost
@@ -70,6 +71,7 @@ class DeckListFragment : Fragment() {
 
         viewLifecycleOwner.collectWhenStarted(viewModel.decks) { decks ->
             adapter.submitList(decks)
+            Motion.animateListOnce(binding.rvDecks, decks.isNotEmpty())
             binding.layoutEmpty.visibility = if (decks.isEmpty()) View.VISIBLE else View.GONE
             val filtering = binding.edtSearchDeck.text.isNotBlank() ||
                     binding.chipGroupFilter.checkedChipId != R.id.chipAll

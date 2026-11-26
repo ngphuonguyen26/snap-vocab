@@ -16,6 +16,8 @@ import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.data.local.entity.WordEntity
 import com.finalexam.snapvocab.databinding.ActivityAddEditWordBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
+import com.finalexam.snapvocab.ui.common.Motion
+import com.finalexam.snapvocab.ui.common.SuccessPopup
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.AlbumTarget
 import com.finalexam.snapvocab.utils.ImageUtils
@@ -231,15 +233,25 @@ class AddEditWordActivity : AppCompatActivity() {
         lifecycleScope.launch {
             when (viewModel.saveWord(editingWord, draft)) {
                 is SaveResult.Success -> {
-                    toast(if (editingWord == null) "Đã thêm \"${draft.englishWord}\"" else "Đã lưu thay đổi")
-                    finish()
+                    if (editingWord == null) {
+                        // Thêm từ mới: pop-up chúc mừng có linh vật rồi mới đóng màn hình
+                        SuccessPopup.show(
+                            this@AddEditWordActivity,
+                            R.drawable.mascot_turtle_happy,
+                            "Đã thêm từ mới!",
+                            "${draft.englishWord} - ${draft.vietnameseMeaning}"
+                        ) { finish() }
+                    } else {
+                        toast("Đã lưu thay đổi")
+                        finish()
+                    }
                     return@launch
                 }
-                SaveResult.MissingDeck -> binding.tilDeck.error = "Chọn hoặc tạo một bộ thẻ"
-                SaveResult.MissingName -> binding.tilEnglish.error = "Nhập từ tiếng Anh (hoặc bấm Tự điền)"
-                SaveResult.InvalidEnglish -> binding.tilEnglish.error = "Chỉ dùng chữ cái tiếng Anh"
-                SaveResult.MissingMeaning -> binding.tilMeaning.error = "Nhập nghĩa tiếng Việt (hoặc bấm Tự điền)"
-                SaveResult.Duplicate -> binding.tilEnglish.error = "Từ này đã có trong bộ thẻ"
+                SaveResult.MissingDeck -> showError(binding.tilDeck, "Chọn hoặc tạo một bộ thẻ")
+                SaveResult.MissingName -> showError(binding.tilEnglish, "Nhập từ tiếng Anh (hoặc bấm Tự điền)")
+                SaveResult.InvalidEnglish -> showError(binding.tilEnglish, "Chỉ dùng chữ cái tiếng Anh")
+                SaveResult.MissingMeaning -> showError(binding.tilMeaning, "Nhập nghĩa tiếng Việt (hoặc bấm Tự điền)")
+                SaveResult.Duplicate -> showError(binding.tilEnglish, "Từ này đã có trong bộ thẻ")
             }
             binding.btnSave.isEnabled = true
         }
@@ -258,6 +270,13 @@ class AddEditWordActivity : AppCompatActivity() {
                 finish()
             }
         }
+    }
+
+    /** Báo lỗi ở ô nhập: hiện chữ đỏ, lắc ô đó và rung nhẹ để người dùng chú ý */
+    private fun showError(layout: TextInputLayout, message: String) {
+        layout.error = message
+        Motion.shake(layout)
+        Motion.haptic(layout, false)
     }
 
     private fun clearErrorOnType(vararg layouts: TextInputLayout) {

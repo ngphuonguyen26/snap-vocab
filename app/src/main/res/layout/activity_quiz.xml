@@ -106,6 +106,7 @@
                     tools:text="Từ này có nghĩa là gì?" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardQuestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -195,17 +196,53 @@
                         android:maxLines="1" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <TextView
-                    android:id="@+id/txtFeedback"
+                <!-- Phản hồi sau khi xác nhận: linh vật Rùa vui / buồn -->
+                <LinearLayout
+                    android:id="@+id/layoutFeedback"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:padding="12dp"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
                     android:visibility="gone"
-                    tools:text="✓ Chính xác!"
-                    tools:visibility="visible" />
+                    tools:background="@drawable/bg_tip"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        android:id="@+id/imgFeedbackMascot"
+                        android:layout_width="66dp"
+                        android:layout_height="55dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/mascot_turtle_happy" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/txtFeedback"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="Chính xác!" />
+
+                        <TextView
+                            android:id="@+id/txtFeedbackSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            tools:text="Đúng 3 câu liên tiếp, giỏi quá!"
+                            tools:visibility="visible" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
@@ -223,13 +260,14 @@
                 android:paddingHorizontal="20dp"
                 android:paddingBottom="20dp">
 
-                <TextView
-                    android:id="@+id/txtResultEmoji"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textSize="40sp"
-                    tools:text="🎉" />
+                <ImageView
+                    android:id="@+id/imgResultMascot"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/mascot_owl" />
 
                 <TextView
                     android:id="@+id/txtResultTitle"
@@ -416,6 +454,13 @@
                     app:iconTint="@color/sv_primary" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
+
+        <!-- Pháo giấy khi đạt từ 80% trở lên -->
+        <com.finalexam.snapvocab.ui.common.ConfettiView
+            android:id="@+id/confetti"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
     </FrameLayout>
 
     <!-- Nút xác nhận / câu tiếp theo -->
