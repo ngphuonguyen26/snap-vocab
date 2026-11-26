@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.finalexam.snapvocab.R
+import com.finalexam.snapvocab.data.quiz.QuizSettings
 import com.finalexam.snapvocab.data.local.model.DeckWithStats
 import com.finalexam.snapvocab.databinding.FragmentReviewBinding
 import com.finalexam.snapvocab.databinding.ViewQuizModeBinding
@@ -31,6 +32,9 @@ class ReviewFragment : Fragment() {
     private var decks: List<DeckWithStats> = emptyList()
     private var scopeDeckId = Nav.ALL_DECKS
     private var mode = QuizMode.MEANING
+
+    /** Số câu sẽ làm (đã kẹp theo số từ trong phạm vi đang chọn) */
+    private var questionCount = 0
 
     private fun modeViews() = mapOf(
         QuizMode.MEANING to binding.modeMeaning,
@@ -66,8 +70,12 @@ class ReviewFragment : Fragment() {
             render()
         }
 
+        setupQuizOptions()
+
         binding.btnStartQuiz.setOnClickListener {
-            startActivity(Nav.quiz(requireContext(), scopeDeckId, mode))
+            val ctx = requireContext()
+            val seconds = if (QuizSettings.isTimed(ctx)) QuizSettings.seconds(ctx) else 0
+            startActivity(Nav.quiz(ctx, scopeDeckId, mode, questionCount, seconds))
         }
 
         viewLifecycleOwner.collectWhenStarted(viewModel.decks) { list ->
@@ -102,14 +110,66 @@ class ReviewFragment : Fragment() {
             else -> "Khoảng ${max(1, (due * 18 + 59) / 60)} phút để nhớ lâu hơn."
         }
 
-        // Số câu hỏi + nút bắt đầu
-        val questions = min(QuizViewModel.DEFAULT_COUNT, wordCount)
-        binding.txtQuestionCount.text = "$questions câu hỏi"
-        binding.btnStartQuiz.isEnabled = questions > 0
-        binding.btnStartQuiz.text = if (questions > 0) "Bắt đầu Quiz · $questions câu" else "Chưa có từ để ôn"
+        // Số câu hỏi: thanh kéo từ 1 tới số từ đang có (tối đa 50)
+        val maxCount = min(wordCount, QuizSettings.MAX_QUESTIONS)
+        questionCount = QuizSettings.count(ctx).coerceIn(min(1, maxCount), maxCount)
+        if (maxCount >= 2) {
+            binding.sliderCount.visibility = View.VISIBLE
+            binding.sliderCount.valueFrom = 1f
+            binding.sliderCount.valueTo = maxCount.toFloat()
+            binding.sliderCount.value = questionCount.toFloat()
+        } else {
+            binding.sliderCount.visibility = View.GONE
+        }
+        binding.txtCountHint.text = when {
+            wordCount == 0 -> "Chưa có từ trong phạm vi này."
+            wordCount > QuizSettings.MAX_QUESTIONS -> "Tối đa ${QuizSettings.MAX_QUESTIONS} câu một lượt, ưu tiên từ chưa thuộc."
+            else -> "Có $wordCount từ trong phạm vi đã chọn, ưu tiên từ chưa thuộc."
+        }
+        renderQuizOptions()
 
         // Cách ôn đang chọn
         modeViews().forEach { (quizMode, modeView) -> styleMode(modeView, quizMode == mode) }
+    }
+
+    /** Thanh kéo số câu, công tắc và thanh kéo số giây mỗi câu (lưu lại cho lần sau) */
+    private fun setupQuizOptions() {
+        val ctx = requireContext()
+        binding.sliderCount.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            questionCount = value.toInt()
+            QuizSettings.setCount(ctx, questionCount)
+            renderQuizOptions()
+        }
+        binding.switchTimeLimit.isChecked = QuizSettings.isTimed(ctx)
+        binding.sliderTime.value = QuizSettings.seconds(ctx).toFloat()
+        binding.switchTimeLimit.setOnCheckedChangeListener { _, checked ->
+            QuizSettings.setTimed(ctx, checked)
+            renderQuizOptions()
+        }
+        binding.sliderTime.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            QuizSettings.setSeconds(ctx, value.toInt())
+            renderQuizOptions()
+        }
+    }
+
+    private fun renderQuizOptions() {
+        val ctx = requireContext()
+        val timed = QuizSettings.isTimed(ctx)
+        val seconds = QuizSettings.seconds(ctx)
+        binding.txtQuestionCount.text = "$questionCount câu"
+        binding.sliderTime.isEnabled = timed
+        binding.sliderTime.alpha = if (timed) 1f else 0.4f
+        binding.layoutTimeScale.alpha = if (timed) 1f else 0.4f
+        binding.txtTimeLimit.text = if (timed) "$seconds giây mỗi câu, hết giờ chưa trả lời thì tính sai"
+        else "Không giới hạn thời gian"
+        binding.btnStartQuiz.isEnabled = questionCount > 0
+        binding.btnStartQuiz.text = when {
+            questionCount == 0 -> "Chưa có từ để ôn"
+            timed -> "Bắt đầu Quiz · $questionCount câu, ${seconds}s/câu"
+            else -> "Bắt đầu Quiz · $questionCount câu"
+        }
     }
 
     private fun styleMode(view: ViewQuizModeBinding, selected: Boolean) {

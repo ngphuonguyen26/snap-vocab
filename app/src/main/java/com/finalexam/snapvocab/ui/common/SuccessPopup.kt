@@ -54,6 +54,7 @@ object SuccessPopup {
         Motion.hop(binding.imgPopMascot, delay = 180)
         Motion.popIn(binding.imgPopBadge, delay = 260)
         Motion.haptic(binding.root, true)
+        SoundFx.play(SoundFx.Sfx.SUCCESS)
         binding.root.postDelayed({
             if (dialog.isShowing && !activity.isDestroyed) dialog.dismiss()
         }, SHOW_MILLIS)

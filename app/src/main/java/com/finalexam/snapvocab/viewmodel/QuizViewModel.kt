@@ -29,7 +29,8 @@ data class QuizQuestion(
     val correctAnswer: String get() = options.getOrNull(correctIndex) ?: word.englishWord
 }
 
-data class QuizAnswer(val word: WordEntity, val correct: Boolean, val userAnswer: String)
+/** timedOut = hết giờ mà chưa trả lời */
+data class QuizAnswer(val word: WordEntity, val correct: Boolean, val userAnswer: String, val timedOut: Boolean = false)
 
 data class QuizState(
     val loading: Boolean = true,
@@ -43,7 +44,14 @@ data class QuizState(
     val answers: List<QuizAnswer> = emptyList(),
     val finished: Boolean = false,
     val startedAt: Long = System.currentTimeMillis(),
-    val finishedAt: Long = 0L
+    val finishedAt: Long = 0L,
+    /** Giới hạn thời gian mỗi câu (giây), 0 = không giới hạn */
+    val secondsPerQuestion: Int = 0,
+    /** Lúc câu hiện tại bắt đầu và lúc trả lời, để đếm ngược */
+    val questionStartedAt: Long = System.currentTimeMillis(),
+    val checkedAt: Long = 0L,
+    /** Câu hiện tại bị tính sai vì hết giờ */
+    val timedOut: Boolean = false
 ) {
     val current: QuizQuestion? get() = questions.getOrNull(index)
     val correctCount: Int get() = answers.count { it.correct }
@@ -61,7 +69,13 @@ class QuizViewModel(
     private var deckId = Nav.ALL_DECKS
 
     /** Bắt đầu quiz. onlyWordIds != null: chỉ ôn lại các từ này (ví dụ các từ trả lời sai) */
-    fun start(deckId: Int, mode: QuizMode, count: Int = DEFAULT_COUNT, onlyWordIds: List<Int>? = null) {
+    fun start(
+        deckId: Int,
+        mode: QuizMode,
+        count: Int = DEFAULT_COUNT,
+        onlyWordIds: List<Int>? = null,
+        secondsPerQuestion: Int = 0
+    ) {
         this.deckId = deckId
         viewModelScope.launch {
             val all = if (deckId == Nav.ALL_DECKS) wordRepository.getAllWordsOnce()
@@ -81,7 +95,9 @@ class QuizViewModel(
             val pool = wordRepository.getAllWordsOnce()
             val questions = picked.map { buildQuestion(it, mode, pool) }
 
-            _state.value = QuizState(loading = false, mode = mode, questions = questions)
+            _state.value = QuizState(
+                loading = false, mode = mode, questions = questions, secondsPerQuestion = secondsPerQuestion
+            )
         }
     }
 
@@ -130,7 +146,44 @@ class QuizViewModel(
         viewModelScope.launch { wordRepository.setLearned(question.word.id, correct) }
 
         _state.update {
-            it.copy(checked = true, answers = it.answers + QuizAnswer(question.word, correct, userAnswer))
+            it.copy(
+                checked = true,
+                checkedAt = System.currentTimeMillis(),
+                timedOut = false,
+                answers = it.answers + QuizAnswer(question.word, correct, userAnswer)
+            )
+        }
+    }
+
+    /**
+     * Hết giờ: đã chọn (hoặc đã gõ) đáp án thì chấm luôn đáp án đó,
+     * chưa trả lời thì tính là sai và đánh dấu từ cần ôn.
+     */
+    fun timeUp(typed: String = "") {
+        val s = _state.value
+        val question = s.current ?: return
+        if (s.checked) return
+        val hasAnswer = if (s.mode == QuizMode.TYPE) typed.isNotBlank() else s.selected != null
+        if (hasAnswer) {
+            submit(typed)
+            return
+        }
+        viewModelScope.launch { wordRepository.setLearned(question.word.id, false) }
+        _state.update {
+            it.copy(
+                checked = true,
+                checkedAt = System.currentTimeMillis(),
+                timedOut = true,
+                answers = it.answers + QuizAnswer(question.word, false, "", timedOut = true)
+            )
+        }
+    }
+
+    /** Màn hình bị ẩn (nghe điện thoại, chuyển app): lùi giờ bắt đầu câu để không bị trừ thời gian */
+    fun pauseFor(millis: Long) {
+        _state.update {
+            if (it.checked || it.finished || it.secondsPerQuestion == 0) it
+            else it.copy(questionStartedAt = it.questionStartedAt + millis)
         }
     }
 
@@ -141,7 +194,10 @@ class QuizViewModel(
             saveResult(s)
             s.copy(finished = true, finishedAt = System.currentTimeMillis())
         } else {
-            s.copy(index = s.index + 1, selected = null, checked = false)
+            s.copy(
+                index = s.index + 1, selected = null, checked = false,
+                timedOut = false, checkedAt = 0L, questionStartedAt = System.currentTimeMillis()
+            )
         }
     }
 
@@ -151,7 +207,7 @@ class QuizViewModel(
         val ids = s.wrongAnswers.map { it.word.id }
         if (ids.isEmpty()) return
         _state.value = QuizState(loading = true, mode = s.mode)
-        start(deckId, s.mode, ids.size, ids)
+        start(deckId, s.mode, ids.size, ids, s.secondsPerQuestion)
     }
 
     /** Lưu điểm lượt ôn vào lịch sử (hiện ở màn Hồ sơ) */

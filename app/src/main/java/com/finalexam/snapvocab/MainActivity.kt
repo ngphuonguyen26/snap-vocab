@@ -14,6 +14,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Đã đăng nhập (hoặc đang dùng chế độ Khách): bỏ qua màn giới thiệu, vào thẳng Trang chủ.
+        // Màn này chỉ hiện khi chưa đăng nhập hoặc vừa đăng xuất.
+        if (UserSession.hasSession) {
+            startActivity(Nav.home(this))
+            finish()
+            return
+        }
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

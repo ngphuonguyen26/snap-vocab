@@ -23,6 +23,7 @@ import com.finalexam.snapvocab.databinding.ActivityScanBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
 import com.finalexam.snapvocab.ui.common.Motion
 import com.finalexam.snapvocab.ui.common.SuccessPopup
+import com.finalexam.snapvocab.ui.common.SoundFx
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.AlbumTarget
 import com.finalexam.snapvocab.utils.ImageUtils
@@ -158,6 +159,7 @@ class ScanActivity : AppCompatActivity() {
         val file = ImageUtils.newCaptureFile(this)
         binding.btnCapture.isEnabled = false
         Motion.flash(binding.viewFlash)
+        SoundFx.play(com.finalexam.snapvocab.ui.common.SoundFx.Sfx.SHUTTER)
         Motion.pulse(binding.btnCapture)
 
         capture.takePicture(

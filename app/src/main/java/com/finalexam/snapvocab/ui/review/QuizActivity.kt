@@ -24,6 +24,8 @@ import com.finalexam.snapvocab.databinding.ActivityQuizBinding
 import com.finalexam.snapvocab.databinding.ItemQuizOptionBinding
 import com.finalexam.snapvocab.databinding.ItemQuizWrongBinding
 import com.finalexam.snapvocab.ui.common.Motion
+import com.finalexam.snapvocab.ui.common.SoundFx
+import com.finalexam.snapvocab.ui.common.SoundFx.Sfx
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.ImageUtils
 import com.finalexam.snapvocab.utils.Speaker
@@ -56,6 +58,17 @@ class QuizActivity : AppCompatActivity() {
     private var animatedAnswers = 0
     private var resultAnimated = false
 
+    /** Đếm ngược: giây cuối đã nháy, màn đang xám vì hết giờ, lúc màn hình bị ẩn */
+    private var swirlAnim: android.animation.Animator? = null
+    private var lastWarnSecond = -1
+    private var greyed = false
+    private var pausedAt = 0L
+
+    private fun greyViews() = listOf(
+        binding.cardQuestion, binding.layoutOptions, binding.tilTyped,
+        binding.progressQuiz, binding.progressTime, binding.txtPrompt, binding.txtTimer
+    )
+
     private enum class OptionLook { NORMAL, SELECTED, CORRECT, WRONG, DIMMED }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,13 +82,21 @@ class QuizActivity : AppCompatActivity() {
             .getOrDefault(QuizMode.MEANING)
 
         binding.txtQuizTitle.text = mode.title
-        if (savedInstanceState == null) viewModel.start(deckId, mode)
+        val count = intent.getIntExtra(Nav.EXTRA_QUESTION_COUNT, QuizViewModel.DEFAULT_COUNT)
+        val seconds = intent.getIntExtra(Nav.EXTRA_SECONDS_PER_QUESTION, 0)
+        if (savedInstanceState == null) viewModel.start(deckId, mode, count, secondsPerQuestion = seconds)
 
         // 4 ô đáp án A-D
         repeat(4) { i ->
             val option = ItemQuizOptionBinding.inflate(layoutInflater, binding.layoutOptions, false)
             option.txtLetter.text = ('A' + i).toString()
-            option.root.setOnClickListener { viewModel.select(i) }
+            // Chạm vào đáp án là chấm luôn, không cần bấm xác nhận
+            option.root.setOnClickListener {
+                if (!viewModel.state.value.checked) {
+                    viewModel.select(i)
+                    viewModel.submit()
+                }
+            }
             binding.layoutOptions.addView(option.root)
             optionViews += option
         }
@@ -104,6 +125,7 @@ class QuizActivity : AppCompatActivity() {
             shownIndex = -1
             animatedAnswers = 0
             resultAnimated = false
+            stopResultMotion()
             viewModel.retryWrong()
         }
         binding.btnGoHome.setOnClickListener {
@@ -113,17 +135,54 @@ class QuizActivity : AppCompatActivity() {
 
         collectWhenStarted(viewModel.state) { render(it) }
 
-        // Đồng hồ đếm thời gian làm bài
+        // Đồng hồ: không giới hạn thì đếm tổng thời gian, có giới hạn thì đếm ngược từng câu
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     val s = viewModel.state.value
                     if (!s.loading && !s.finished) {
-                        binding.txtTimer.text = formatTime(System.currentTimeMillis() - s.startedAt)
+                        if (s.secondsPerQuestion > 0) tickCountdown(s)
+                        else binding.txtTimer.text = formatTime(System.currentTimeMillis() - s.startedAt)
                     }
-                    delay(1000)
+                    delay(if (s.secondsPerQuestion > 0) 100 else 1000)
                 }
             }
+        }
+    }
+
+    /** Cập nhật đồng hồ đếm ngược; về 0 mà chưa trả lời thì báo hết giờ */
+    private fun tickCountdown(s: QuizState) {
+        val limit = s.secondsPerQuestion * 1000L
+        val now = if (s.checked) s.checkedAt else System.currentTimeMillis()
+        val left = (limit - (now - s.questionStartedAt)).coerceIn(0L, limit)
+        val secondsLeft = ((left + 999) / 1000).toInt()
+        val urgent = !s.checked && secondsLeft <= 5
+        binding.txtTimer.text = "${secondsLeft}s"
+        binding.txtTimer.setTextColor(color(if (urgent) R.color.sv_danger else R.color.sv_text_secondary))
+        binding.progressTime.setIndicatorColor(color(if (urgent) R.color.sv_danger else R.color.sv_primary))
+        binding.progressTime.progress = (left * 1000 / limit).toInt()
+        // 5 giây cuối: số giây nảy nhẹ mỗi lần đổi
+        if (urgent && secondsLeft > 0 && secondsLeft != lastWarnSecond) {
+            lastWarnSecond = secondsLeft
+            Motion.pulse(binding.txtTimer)
+            SoundFx.play(Sfx.TICK, 0.6f)
+        }
+        if (!s.checked && left == 0L) {
+            val typed = if (mode == QuizMode.TYPE) binding.edtTyped.text.toString() else ""
+            viewModel.timeUp(typed)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        pausedAt = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (pausedAt > 0) {
+            viewModel.pauseFor(System.currentTimeMillis() - pausedAt)
+            pausedAt = 0L
         }
     }
 
@@ -168,8 +227,13 @@ class QuizActivity : AppCompatActivity() {
         val total = s.questions.size
         val newQuestion = shownIndex != s.index
         if (s.answers.size < animatedAnswers) animatedAnswers = s.answers.size
-        // Câu mới trượt vào từ bên phải (trừ câu đầu tiên vừa mở màn)
+        // Câu mới trượt vào từ bên phải (trừ câu đầu tiên vừa mở màn); câu trước hết giờ thì trả lại màu
         if (newQuestion && shownIndex >= 0) Motion.slideInFromRight(binding.cardQuestion)
+        if (newQuestion && greyed) {
+            greyed = false
+            Motion.setGrey(greyViews(), grey = false, duration = 0)
+        }
+        binding.progressTime.visibility = if (s.secondsPerQuestion > 0) View.VISIBLE else View.GONE
         binding.txtQuestionNo.text = "Câu ${s.index + 1} / $total"
         binding.progressQuiz.setProgressCompat((s.index + if (s.checked) 1 else 0) * 100 / total, true)
         binding.txtPrompt.text = mode.prompt
@@ -245,6 +309,13 @@ class QuizActivity : AppCompatActivity() {
                 binding.txtFeedbackSub.text = if (streak >= 3) "Đúng $streak câu liên tiếp, giỏi quá!" else ""
                 binding.layoutFeedback.setBackgroundResource(R.drawable.bg_tip)
                 tint = color(R.color.sv_primary)
+            } else if (s.timedOut) {
+                val answer = if (mode == QuizMode.TYPE) word.englishWord else q.correctAnswer
+                binding.imgFeedbackMascot.setImageResource(R.drawable.mascot_turtle_sad)
+                binding.txtFeedback.text = "Hết giờ rồi!"
+                binding.txtFeedbackSub.text = "Đáp án đúng: $answer"
+                binding.layoutFeedback.setBackgroundResource(R.drawable.bg_timeout_box)
+                tint = color(R.color.sv_text_primary)
             } else {
                 val answer = if (mode == QuizMode.TYPE) word.englishWord else q.correctAnswer
                 binding.imgFeedbackMascot.setImageResource(R.drawable.mascot_turtle_sad)
@@ -258,30 +329,39 @@ class QuizActivity : AppCompatActivity() {
             binding.txtFeedbackSub.visibility = if (binding.txtFeedbackSub.text.isNullOrEmpty()) View.GONE else View.VISIBLE
             if (s.answers.size > animatedAnswers) {
                 animatedAnswers = s.answers.size
-                playAnswerEffect(last.correct, q.correctIndex, s.selected)
+                playAnswerEffect(last.correct, q.correctIndex, s.selected, s.timedOut)
+                if (s.timedOut) {
+                    // Hết giờ: câu hỏi và đáp án chuyển sang tone xám, chỉ còn Rùa buồn nổi bật
+                    greyed = true
+                    Motion.setGrey(greyViews(), grey = true)
+                }
             }
         } else {
             binding.layoutFeedback.visibility = View.GONE
         }
 
-        // Nút dưới
+        // Nút dưới: chế độ chọn đáp án chỉ hiện nút sau khi đã trả lời; chế độ Điền từ cần nút Kiểm tra
         binding.btnSubmit.text = when {
-            !s.checked -> "Xác nhận đáp án"
+            !s.checked -> "Kiểm tra"
             s.index + 1 >= total -> "Xem kết quả"
             else -> "Câu tiếp theo"
         }
-        binding.btnSubmit.isEnabled = s.checked || mode == QuizMode.TYPE || s.selected != null
+        binding.btnSubmit.visibility = if (s.checked || mode == QuizMode.TYPE) View.VISIBLE else View.GONE
+        binding.btnSubmit.isEnabled = true
         binding.txtSubmitHint.text = when {
             s.checked -> ""
             mode == QuizMode.TYPE -> "Không phân biệt chữ hoa, chữ thường."
-            s.selected != null -> "Đã chọn ${'A' + s.selected} · Bạn có thể đổi trước khi xác nhận."
-            else -> "Chọn một đáp án."
+            else -> "Chạm vào một đáp án để trả lời."
         }
         binding.txtSubmitHint.visibility = if (binding.txtSubmitHint.text.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun showResult(s: QuizState) {
         WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+        if (greyed) {
+            greyed = false
+            Motion.setGrey(greyViews(), grey = false, duration = 0)
+        }
         binding.layoutQuestion.visibility = View.GONE
         binding.layoutBottom.visibility = View.GONE
         binding.layoutResult.visibility = View.VISIBLE
@@ -291,19 +371,35 @@ class QuizActivity : AppCompatActivity() {
         val wrong = s.wrongAnswers
         val percent = if (total == 0) 0 else correct * 100 / total
 
+        val good = percent >= GOOD_PERCENT
+        binding.imgResultMascot.setImageResource(if (good) R.drawable.mascot_owl_happy else R.drawable.mascot_owl_sad)
         binding.txtResultTitle.text = when {
             percent >= 80 -> "Bạn làm tốt lắm!"
-            percent >= 50 -> "Khá lắm, cố thêm chút nữa!"
-            else -> "Đừng nản, ôn lại nhé!"
+            good -> "Làm tốt lắm, cố thêm chút nữa!"
+            else -> "Buồn ghê... ôn lại rồi làm lại nhé!"
         }
         binding.progressResult.setProgressCompat(percent, true)
         if (!resultAnimated) {
-            // Cú hiện ra rồi nhảy, điểm chạy từ 0, đạt từ 80% thì bắn pháo giấy
             resultAnimated = true
-            Motion.popIn(binding.imgResultMascot)
-            Motion.hop(binding.imgResultMascot, delay = 320)
             Motion.countUp(binding.txtPercent, percent, "%")
-            if (percent >= 80) binding.confetti.burst()
+            Motion.popIn(binding.imgResultMascot)
+            if (good) {
+                // Tốt: Cú vui nhảy lên, pháo hoa nổ
+                Motion.hop(binding.imgResultMascot, delay = 320)
+                SoundFx.play(Sfx.RESULT_GOOD)
+                binding.confetti.onBurst = { SoundFx.play(Sfx.FIREWORK, 0.45f) }
+                binding.confetti.fireworks()
+                Motion.haptic(binding.root, true)
+            } else {
+                // Tệ: Cú buồn gục xuống, sọc buồn rủ trên đầu, vòng xoáy quay
+                binding.imgResultMascot.animate().translationY(6 * resources.displayMetrics.density)
+                    .rotation(-5f).setStartDelay(350).setDuration(600).start()
+                binding.gloom.show()
+                binding.root.postDelayed({ SoundFx.play(Sfx.RESULT_BAD, 0.8f) }, 300)
+                binding.imgSwirl.visibility = View.VISIBLE
+                Motion.popIn(binding.imgSwirl, delay = 500)
+                swirlAnim = Motion.spin(binding.imgSwirl)
+            }
         } else {
             binding.txtPercent.text = "$percent%"
         }
@@ -323,10 +419,11 @@ class QuizActivity : AppCompatActivity() {
     }
 
     /** Hiệu ứng ngay sau khi xác nhận: đúng thì nảy + rùa nhảy, sai thì lắc + chỉ ra đáp án đúng */
-    private fun playAnswerEffect(correct: Boolean, correctIndex: Int, selected: Int?) {
+    private fun playAnswerEffect(correct: Boolean, correctIndex: Int, selected: Int?, timedOut: Boolean) {
         Motion.slideUp(binding.layoutFeedback)
         Motion.haptic(binding.root, correct)
         if (correct) {
+            SoundFx.play(Sfx.CORRECT)
             Motion.hop(binding.imgFeedbackMascot, delay = 120)
             if (mode == QuizMode.TYPE) Motion.pulse(binding.tilTyped)
             else optionViews.getOrNull(correctIndex)?.let {
@@ -334,6 +431,17 @@ class QuizActivity : AppCompatActivity() {
                 Motion.popIn(it.imgState)
             }
         } else {
+            // Nứt màn hình: từ đáp án chọn sai, ô gõ sai, hoặc thẻ câu hỏi khi hết giờ
+            val impact = when {
+                timedOut -> binding.cardQuestion
+                mode == QuizMode.TYPE -> binding.tilTyped
+                else -> selected?.let { optionViews.getOrNull(it)?.root } ?: binding.cardQuestion
+            }
+            crackAt(impact)
+            SoundFx.play(Sfx.CRACK, 0.8f)
+            SoundFx.play(if (timedOut) Sfx.TIMEOUT else Sfx.WRONG)
+            Motion.screenShake(binding.root)
+            Motion.buzz(this)
             Motion.shake(binding.imgFeedbackMascot)
             if (mode == QuizMode.TYPE) {
                 Motion.shake(binding.tilTyped)
@@ -353,6 +461,29 @@ class QuizActivity : AppCompatActivity() {
         binding.layoutQuestion.post {
             binding.layoutQuestion.smoothScrollTo(0, binding.layoutFeedback.bottom)
         }
+    }
+
+    /** Tắt hiệu ứng màn kết quả (khi ôn lại các từ sai) */
+    private fun stopResultMotion() {
+        swirlAnim?.cancel()
+        swirlAnim = null
+        binding.gloom.hide()
+        binding.imgSwirl.visibility = View.GONE
+        binding.imgResultMascot.animate().cancel()
+        binding.imgResultMascot.translationY = 0f
+        binding.imgResultMascot.rotation = 0f
+    }
+
+    /** Đặt điểm nứt vào giữa view đích (đổi sang toạ độ của lớp vẽ vết nứt) */
+    private fun crackAt(target: View) {
+        val targetPos = IntArray(2)
+        val overlayPos = IntArray(2)
+        target.getLocationInWindow(targetPos)
+        binding.crack.getLocationInWindow(overlayPos)
+        binding.crack.crack(
+            targetPos[0] - overlayPos[0] + target.width / 2f,
+            targetPos[1] - overlayPos[1] + target.height / 2f
+        )
     }
 
     private fun styleOption(option: ItemQuizOptionBinding, look: OptionLook) {
@@ -423,6 +554,9 @@ class QuizActivity : AppCompatActivity() {
     private companion object {
         /** Lời khen đổi theo từng câu cho đỡ nhàm */
         val PRAISES = listOf("Chính xác!", "Tuyệt vời!", "Đúng rồi!", "Giỏi lắm!")
+
+        /** Từ mốc này trở lên là kết quả tốt (pháo hoa), dưới là kết quả tệ (Cú buồn) */
+        const val GOOD_PERCENT = 60
     }
 
     /** Danh sách "Cần ôn thêm" trên màn kết quả */
@@ -439,7 +573,8 @@ class QuizActivity : AppCompatActivity() {
             val answer = getItem(position)
             val word = answer.word
             holder.binding.txtWrongWord.text = "${word.englishWord} · ${word.vietnameseMeaning}"
-            holder.binding.txtWrongDetail.text = listOf(word.ipa, "Bạn chọn: ${answer.userAnswer}")
+            val chosen = if (answer.timedOut) "Hết giờ, chưa trả lời" else "Bạn chọn: ${answer.userAnswer}"
+            holder.binding.txtWrongDetail.text = listOf(word.ipa, chosen)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
             holder.binding.btnSpeak.setOnClickListener { onSpeak(word.englishWord) }

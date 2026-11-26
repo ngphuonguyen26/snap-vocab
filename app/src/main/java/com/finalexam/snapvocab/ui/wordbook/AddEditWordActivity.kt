@@ -18,6 +18,7 @@ import com.finalexam.snapvocab.databinding.ActivityAddEditWordBinding
 import com.finalexam.snapvocab.ui.common.Dialogs
 import com.finalexam.snapvocab.ui.common.Motion
 import com.finalexam.snapvocab.ui.common.SuccessPopup
+import com.finalexam.snapvocab.ui.common.SoundFx
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.utils.AlbumTarget
 import com.finalexam.snapvocab.utils.ImageUtils
@@ -277,6 +278,7 @@ class AddEditWordActivity : AppCompatActivity() {
         layout.error = message
         Motion.shake(layout)
         Motion.haptic(layout, false)
+        SoundFx.play(SoundFx.Sfx.WRONG, 0.4f)
     }
 
     private fun clearErrorOnType(vararg layouts: TextInputLayout) {

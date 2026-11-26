@@ -5,6 +5,7 @@ import com.finalexam.snapvocab.data.sync.SyncScheduler
 import com.finalexam.snapvocab.ui.auth.UserSession
 import com.finalexam.snapvocab.data.remote.OfflineTranslator
 import com.finalexam.snapvocab.ui.common.AppToast
+import com.finalexam.snapvocab.ui.common.SoundFx
 import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
 import com.finalexam.snapvocab.utils.NetworkMonitor
 import kotlinx.coroutines.MainScope
@@ -19,6 +20,7 @@ class SnapVocabApp : Application() {
         super.onCreate()
         UserSession.init(this)
         AppToast.install(this)
+        SoundFx.init(this)
         NetworkMonitor.init(this)
         WordCheckCoordinator.init(this)
         // Có Wi-Fi: tải sẵn gói dịch Anh-Việt để Tự điền vẫn dịch được khi offline

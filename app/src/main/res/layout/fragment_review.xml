@@ -129,40 +129,160 @@
                 android:id="@+id/modeType"
                 layout="@layout/view_quiz_mode" />
 
-            <LinearLayout
+            <!-- Tuỳ chỉnh bài quiz: số câu hỏi và thời gian mỗi câu -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.SnapVocab.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
+                android:layout_marginTop="16dp">
 
-                <TextView
-                    android:id="@+id/txtQuestionCount"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textColor="@color/sv_text_secondary"
-                    android:textSize="12sp"
-                    tools:text="10 câu hỏi" />
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="10dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Không giới hạn thời gian"
-                    android:textColor="@color/sv_text_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStartQuiz"
-                style="@style/Widget.SnapVocab.Button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:icon="@drawable/ic_play"
-                app:iconGravity="textStart"
-                app:iconTint="@color/sv_on_primary"
-                tools:text="Bắt đầu Quiz · 10 câu" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Số câu hỏi"
+                            android:textColor="@color/sv_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtQuestionCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/sv_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="10 câu" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="Số câu hỏi"
+                        android:stepSize="1"
+                        android:value="10"
+                        android:valueFrom="1"
+                        android:valueTo="10"
+                        app:labelBehavior="gone"
+                        app:tickVisible="false" />
+
+                    <TextView
+                        android:id="@+id/txtCountHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/sv_text_secondary"
+                        android:textSize="12sp"
+                        tools:text="Có 12 từ trong phạm vi đã chọn, ưu tiên từ chưa thuộc." />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/sv_border" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Giới hạn thời gian mỗi câu"
+                                android:textColor="@color/sv_text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtTimeLimit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="@color/sv_text_secondary"
+                                android:textSize="12sp"
+                                tools:text="15 giây mỗi câu" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchTimeLimit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="Bật giới hạn thời gian mỗi câu" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="Số giây cho mỗi câu"
+                        android:stepSize="1"
+                        android:value="15"
+                        android:valueFrom="5"
+                        android:valueTo="30"
+                        app:labelBehavior="gone"
+                        app:tickVisible="false" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutTimeScale"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="8dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="5 giây"
+                            android:textColor="@color/sv_text_hint"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="30 giây"
+                            android:textColor="@color/sv_text_hint"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- Nút bắt đầu luôn nằm dưới cùng, không cần cuộn mới thấy -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnStartQuiz"
+        style="@style/Widget.SnapVocab.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp"
+        app:icon="@drawable/ic_play"
+        app:iconGravity="textStart"
+        app:iconTint="@color/sv_on_primary"
+        tools:text="Bắt đầu Quiz · 10 câu" />
 
 </LinearLayout>

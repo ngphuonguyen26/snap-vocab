@@ -4,7 +4,15 @@ import android.animation.Animator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import androidx.core.animation.doOnEnd
+import android.content.Context
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -52,6 +60,36 @@ object Motion {
         ObjectAnimator.ofFloat(view, View.TRANSLATION_X, 0f, -10 * d, 10 * d, -7 * d, 7 * d, -3 * d, 0f)
             .setDuration(380)
             .start()
+    }
+
+    /** Rung cả màn hình (ngang lẫn dọc) như bị va đập: dùng khi trả lời sai hoặc hết giờ */
+    fun screenShake(view: View) {
+        val d = view.dp(1f)
+        val x = PropertyValuesHolder.ofFloat(View.TRANSLATION_X, 0f, -16 * d, 14 * d, -11 * d, 8 * d, -5 * d, 2 * d, 0f)
+        val y = PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0f, 7 * d, -6 * d, 5 * d, -3 * d, 2 * d, 0f, 0f)
+        ObjectAnimator.ofPropertyValuesHolder(view, x, y).apply {
+            duration = 420
+            start()
+        }
+    }
+
+    /** Rung máy thật một nhịp ngắn (mạnh hơn rung phản hồi khi chạm) */
+    fun buzz(context: Context, millis: Long = 110) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        if (!vibrator.hasVibrator()) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(millis, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(millis)
+            }
+        }
     }
 
     /** Linh vật nhảy lên một cái */
@@ -120,6 +158,15 @@ object Motion {
             start()
         }
 
+    /** Quay tròn liên tục (vòng xoáy trên đầu Cú buồn). Nhớ cancel() khi xong */
+    fun spin(view: View): Animator =
+        ObjectAnimator.ofFloat(view, View.ROTATION, 0f, 360f).apply {
+            duration = 1400
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            start()
+        }
+
     /** Vạch quét chạy từ trên xuống dưới khung rồi quay lại. Nhớ cancel() khi xong */
     fun sweep(line: View, travel: Float): Animator =
         ObjectAnimator.ofFloat(line, View.TRANSLATION_Y, 0f, travel).apply {
@@ -155,6 +202,23 @@ object Motion {
         if (!hasItems || list.getTag(TAG_LIST_ANIMATED) == true) return
         list.setTag(TAG_LIST_ANIMATED, true)
         list.scheduleLayoutAnimation()
+    }
+
+    /** Chuyển dần các view sang tone xám (hết giờ) hoặc trả lại màu. duration = 0: đổi ngay */
+    fun setGrey(views: List<View>, grey: Boolean, duration: Long = 450) {
+        val from = if (grey) 1f else 0f
+        val to = if (grey) 0f else 1f
+        ValueAnimator.ofFloat(from, to).apply {
+            this.duration = duration
+            addUpdateListener { anim ->
+                val matrix = ColorMatrix().apply { setSaturation(anim.animatedValue as Float) }
+                val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
+                views.forEach { it.setLayerType(View.LAYER_TYPE_HARDWARE, paint) }
+            }
+            doOnEnd { if (!grey) views.forEach { it.setLayerType(View.LAYER_TYPE_NONE, null) } }
+            start()
+        }
+        views.forEach { it.animate().alpha(if (grey) 0.75f else 1f).setStartDelay(0).setDuration(duration).start() }
     }
 
     /** Dừng một animation lặp nếu đang chạy */

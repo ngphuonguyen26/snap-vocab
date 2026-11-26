@@ -23,6 +23,7 @@ import com.finalexam.snapvocab.ui.auth.AuthFlow
 import com.finalexam.snapvocab.ui.auth.UserSession
 import com.finalexam.snapvocab.ui.common.Nav
 import com.finalexam.snapvocab.ui.common.ThemeManager
+import com.finalexam.snapvocab.ui.common.SoundFx
 import com.finalexam.snapvocab.ui.common.WordCheckCoordinator
 import com.finalexam.snapvocab.utils.NetworkMonitor
 import com.finalexam.snapvocab.utils.collectWhenStarted
@@ -125,6 +126,11 @@ class ProfileActivity : AppCompatActivity() {
 
         setupThemeToggle()
         setupReminder()
+        binding.switchSound.isChecked = SoundFx.enabled
+        binding.switchSound.setOnCheckedChangeListener { _, checked ->
+            SoundFx.enabled = checked
+            if (checked) SoundFx.play(SoundFx.Sfx.CORRECT, 0.6f)
+        }
 
         // Khách không có gì để đăng xuất: nút đăng nhập nằm ở thẻ đồng bộ
         binding.btnLogout.visibility = if (guest) View.GONE else View.VISIBLE
@@ -178,7 +184,8 @@ class ProfileActivity : AppCompatActivity() {
         lifecycleScope.launch {
             AuthFlow.signOut(this@ProfileActivity)
             ServiceLocator.accountData(this@ProfileActivity).purge(uid)
-            startActivity(Nav.login(this@ProfileActivity))
+            // Đăng xuất xong quay về màn giới thiệu "Bắt đầu khám phá"
+            startActivity(Nav.splash(this@ProfileActivity))
             finish()
         }
     }

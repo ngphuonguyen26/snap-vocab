@@ -19,6 +19,8 @@ object Nav {
     const val EXTRA_DECK_NAME = "deckName"
     const val EXTRA_WORD_ID = "wordId"
     const val EXTRA_QUIZ_MODE = "quizMode"
+    const val EXTRA_QUESTION_COUNT = "questionCount"
+    const val EXTRA_SECONDS_PER_QUESTION = "secondsPerQuestion"
     const val EXTRA_TAB = "tab"
 
     /** deckId đặc biệt: ôn tập tất cả từ ở mọi bộ thẻ */
@@ -33,6 +35,10 @@ object Nav {
     fun homeAfterLogin(context: Context) = Intent(context, HomeActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
+    /** Màn giới thiệu "Bắt đầu khám phá" (xoá các màn đang mở), dùng sau khi đăng xuất */
+    fun splash(context: Context) = Intent(context, com.finalexam.snapvocab.MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
     /** Màn đăng nhập (xoá các màn đang mở, dùng khi chưa đăng nhập hoặc đăng xuất) */
     fun login(context: Context) = Intent(context, LoginActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -43,10 +49,13 @@ object Nav {
 
     fun scan(context: Context) = Intent(context, ScanActivity::class.java)
 
-    fun quiz(context: Context, deckId: Int, mode: QuizMode) =
+    /** secondsPerQuestion = 0: không giới hạn thời gian */
+    fun quiz(context: Context, deckId: Int, mode: QuizMode, count: Int = 10, secondsPerQuestion: Int = 0) =
         Intent(context, QuizActivity::class.java)
             .putExtra(EXTRA_DECK_ID, deckId)
             .putExtra(EXTRA_QUIZ_MODE, mode.name)
+            .putExtra(EXTRA_QUESTION_COUNT, count)
+            .putExtra(EXTRA_SECONDS_PER_QUESTION, secondsPerQuestion)
 
     fun words(context: Context, deckId: Int, deckName: String) =
         Intent(context, WordActivity::class.java)

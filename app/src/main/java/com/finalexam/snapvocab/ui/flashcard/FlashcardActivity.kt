@@ -1,5 +1,6 @@
 package com.finalexam.snapvocab.ui.flashcard
 
+import com.finalexam.snapvocab.ui.common.SoundFx
 import android.os.Bundle
 import android.view.View
 import com.finalexam.snapvocab.ui.common.AppToast
@@ -62,6 +63,7 @@ class FlashcardActivity : AppCompatActivity() {
 
     private fun flipWithAnimation() {
         val card = binding.cardFlashcard
+        SoundFx.play(SoundFx.Sfx.FLIP, 0.7f)
         card.animate().rotationY(90f).setDuration(140).withEndAction {
             viewModel.flip()
             card.rotationY = -90f

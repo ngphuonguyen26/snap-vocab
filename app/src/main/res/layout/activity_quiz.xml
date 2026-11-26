@@ -94,6 +94,20 @@
                     app:trackCornerRadius="4dp"
                     app:trackThickness="8dp" />
 
+                <!-- Thời gian còn lại của câu hiện tại (chỉ hiện khi có giới hạn) -->
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progressTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:max="1000"
+                    android:visibility="gone"
+                    app:indicatorColor="@color/sv_primary"
+                    app:trackColor="@color/sv_surface_variant"
+                    app:trackCornerRadius="2dp"
+                    app:trackThickness="4dp"
+                    tools:visibility="visible" />
+
                 <TextView
                     android:id="@+id/txtPrompt"
                     android:layout_width="match_parent"
@@ -260,14 +274,39 @@
                 android:paddingHorizontal="20dp"
                 android:paddingBottom="20dp">
 
-                <ImageView
-                    android:id="@+id/imgResultMascot"
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/mascot_owl" />
+                <!-- Cú ở màn kết quả: vui (pháo hoa) hoặc buồn (sọc buồn + vòng xoáy trên đầu) -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="170dp">
+
+                    <ImageView
+                        android:id="@+id/imgResultMascot"
+                        android:layout_width="120dp"
+                        android:layout_height="120dp"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/mascot_owl" />
+
+                    <com.finalexam.snapvocab.ui.common.GloomView
+                        android:id="@+id/gloom"
+                        android:layout_width="150dp"
+                        android:layout_height="105dp"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_marginTop="52dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/imgSwirl"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_marginTop="26dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_swirl"
+                        android:visibility="gone"
+                        app:tint="@color/sv_text_secondary" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/txtResultTitle"
@@ -454,6 +493,13 @@
                     app:iconTint="@color/sv_primary" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
+
+        <!-- Nứt màn hình khi trả lời sai hoặc hết giờ -->
+        <com.finalexam.snapvocab.ui.common.CrackView
+            android:id="@+id/crack"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
 
         <!-- Pháo giấy khi đạt từ 80% trở lên -->
         <com.finalexam.snapvocab.ui.common.ConfettiView
