@@ -41,6 +41,9 @@ class WordEditorViewModel(
     private val geminiApi: GeminiVisionApi
 ) : ViewModel() {
 
+    /** Lần điền tự động gần nhất bằng Gemini: lưu đúng như vậy thì không cần kiểm tra lại */
+    private var lastGeminiFill: AutoFillResult? = null
+
     suspend fun loadDecks(): List<DeckEntity> = deckRepository.getAllDecksOnce()
 
     suspend fun loadWord(id: Int): WordEntity? = wordRepository.getWordById(id)
@@ -69,7 +72,7 @@ class WordEditorViewModel(
                         exampleVietnamese = info.exampleVietnamese,
                         album = WordCategorizer.resolve(info.album, decks),
                         source = "Gemini"
-                    )
+                    ).also { lastGeminiFill = it }
                 }
                 if (info != null) return null // Gemini cho rằng đây không phải từ có nghĩa
             } catch (_: Exception) {
@@ -150,11 +153,18 @@ class WordEditorViewModel(
             return SaveResult.Duplicate
         }
 
+        // Từ + nghĩa giữ nguyên như Gemini vừa điền -> đã đúng, không đưa vào danh sách kiểm tra
+        val verified = lastGeminiFill?.let {
+            it.english.trim().equals(draft.englishWord.trim(), ignoreCase = true) &&
+                it.vietnamese.trim().equals(draft.vietnameseMeaning.trim(), ignoreCase = true)
+        } ?: false
+
         return if (existing == null) {
-            SaveResult.Success(wordRepository.insertWord(draft.copy(id = 0)))
+            SaveResult.Success(wordRepository.insertWord(draft.copy(id = 0), verified = verified))
         } else {
             wordRepository.updateWord(
-                draft.copy(id = existing.id, uuid = existing.uuid, isLearned = existing.isLearned, createdAt = existing.createdAt)
+                draft.copy(id = existing.id, uuid = existing.uuid, isLearned = existing.isLearned, createdAt = existing.createdAt),
+                verified = verified
             )
             SaveResult.Success(existing.id.toLong())
         }

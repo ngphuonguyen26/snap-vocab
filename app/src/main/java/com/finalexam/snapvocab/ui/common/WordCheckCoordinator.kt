@@ -26,9 +26,6 @@ object WordCheckCoordinator {
     private const val SNOOZE_MS = 30 * 60_000L
 
     private lateinit var app: Application
-    private const val PREFS = "snapvocab_word_check"
-    /** Mỗi tài khoản: kiểm tra lại toàn bộ sổ từ một lần (từ lưu trước khi có tính năng này) */
-    private const val KEY_FULL_CHECK = "full_check_v1_"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running = false
     private var lastRunAt = 0L
@@ -84,12 +81,8 @@ object WordCheckCoordinator {
         scope.launch {
             try {
                 val repo = ServiceLocator.wordRepository(app)
-                val prefs = app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
-                val fullKey = KEY_FULL_CHECK + UserSession.ownerId
-                if (!prefs.getBoolean(fullKey, false)) {
-                    repo.markAllForCheck()
-                    prefs.edit().putBoolean(fullKey, true).apply()
-                }
+                // Chỉ kiểm tra từ có cờ needsCheck (thêm offline, sửa tay, còn thiếu thông tin).
+                // Muốn kiểm tra toàn bộ sổ từ thì bấm "Kiểm tra lại sổ từ" (recheckAll).
                 if (repo.countNeedsCheck() == 0) {
                     if (announce) AppToast.makeText(app, "Sổ từ không có lỗi nào 👍", AppToast.LENGTH_SHORT).show()
                     return@launch

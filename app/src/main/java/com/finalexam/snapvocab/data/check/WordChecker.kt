@@ -84,6 +84,9 @@ class WordChecker(
             }
         } else emptyMap()
 
+        // Gemini lỗi: mỗi từ dự phòng tốn 3-5 lần gọi mạng (từ điển + dịch 2 chiều),
+        // nên chỉ làm vài từ mỗi lượt, số còn lại giữ cờ để lượt sau kiểm tra tiếp
+        if (gemini.isEmpty()) return words.take(FALLBACK_PER_RUN).map { checkOne(it, null) }
         return words.mapIndexed { i, word -> checkOne(word, gemini[i]) }
     }
 
@@ -226,5 +229,8 @@ class WordChecker(
 
         /** Giới hạn mỗi lượt để không tốn quá nhiều lượt Gemini miễn phí */
         const val MAX_PER_RUN = 20
+
+        /** Số từ tối đa kiểm tra bằng từ điển dự phòng mỗi lượt khi Gemini không dùng được */
+        private const val FALLBACK_PER_RUN = 5
     }
 }

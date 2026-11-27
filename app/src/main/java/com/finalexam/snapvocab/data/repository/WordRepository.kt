@@ -39,7 +39,7 @@ class WordRepository(
      * Thêm từ. verified = true khi nội dung đã được kiểm tra (vd thẻ tạo thêm khi tự động sửa);
      * còn lại đều đánh dấu cần kiểm tra: khi có mạng app dò chính tả, so nghĩa và điền phần thiếu.
      */
-    suspend fun insertWord(word: WordEntity, verified: Boolean = false): Long {
+    suspend fun insertWord(word: WordEntity, verified: Boolean = false, notify: Boolean = true): Long {
         val row = word.copy(
             id = 0, ownerId = owner, updatedAt = System.currentTimeMillis(), isDeleted = false,
             needsCheck = !verified
@@ -50,23 +50,35 @@ class WordRepository(
             newId
         }
         tracker.changed()
-        if (!verified) WordSaveEvents.notifySaved() // có mạng thì kiểm tra ngay
+        // notify = false khi lưu nhiều từ một lúc (màn quét): bên gọi tự báo 1 lần sau cùng
+        if (!verified && notify) WordSaveEvents.notifySaved() // có mạng thì kiểm tra ngay
         return id
     }
 
-    suspend fun updateWord(word: WordEntity) {
+    /**
+     * Sửa từ. Chỉ đánh dấu kiểm tra lại khi người dùng đổi từ tiếng Anh hoặc nghĩa
+     * (đổi bộ thẻ, ảnh, ví dụ... thì không). verified = true khi nội dung vừa được Gemini điền.
+     */
+    suspend fun updateWord(word: WordEntity, verified: Boolean = false) {
         val old = wordDao.getWordById(word.id) ?: return
+        val textChanged = !word.englishWord.trim().equals(old.englishWord.trim(), ignoreCase = true) ||
+            word.vietnameseMeaning.trim() != old.vietnameseMeaning.trim()
+        val needsCheck = when {
+            verified -> false
+            textChanged -> true
+            else -> old.needsCheck
+        }
         val row = word.copy(
             uuid = old.uuid, ownerId = old.ownerId, createdAt = old.createdAt,
             updatedAt = System.currentTimeMillis(), isDeleted = false,
-            needsCheck = true // sửa nghĩa/từ thì kiểm tra lại
+            needsCheck = needsCheck
         )
         db.withTransaction {
             wordDao.updateWord(row)
             tracker.enqueue(PendingOpEntity.WORD, row.uuid)
         }
         tracker.changed()
-        WordSaveEvents.notifySaved()
+        if (needsCheck && !old.needsCheck) WordSaveEvents.notifySaved()
     }
 
     suspend fun deleteWord(word: WordEntity) {

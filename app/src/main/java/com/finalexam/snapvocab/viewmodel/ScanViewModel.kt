@@ -4,8 +4,10 @@ import android.app.Application
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.finalexam.snapvocab.data.check.WordSaveEvents
 import com.finalexam.snapvocab.data.local.entity.DeckEntity
 import com.finalexam.snapvocab.data.local.entity.WordEntity
 import com.finalexam.snapvocab.data.remote.DictionaryApi
@@ -42,6 +44,8 @@ data class ScanItem(
     val exampleVietnamese: String = "",
     val loading: Boolean = true,
     val selected: Boolean = true,
+    /** Người dùng tự sửa nghĩa -> cần kiểm tra lại khi lưu */
+    val edited: Boolean = false,
     /** Từ này đã có trong một bộ thẻ nào đó */
     val alreadySaved: Boolean = false,
     /** Bộ thẻ (album) được tự động phân loại cho từ này */
@@ -105,13 +109,22 @@ class ScanViewModel(
         viewModelScope.launch {
             var fallbackReason: String? = null
 
-            if (geminiApi.isConfigured && isOnline()) {
-                try {
+            when {
+                !geminiApi.isConfigured -> {
+                    fallbackReason = "Bản build chưa có GEMINI_API_KEY (kiểm tra local.properties rồi Sync Gradle). Đang dùng ML Kit."
+                    Log.w(TAG, "GEMINI_API_KEY trống trong BuildConfig")
+                }
+                !isOnline() -> {
+                    fallbackReason = "Máy không báo có kết nối mạng. Đang dùng ML Kit."
+                    Log.w(TAG, "isOnline() = false")
+                }
+                else -> try {
                     val albums = deckRepository.getAllDecksOnce().map { it.name }
                     val objects = geminiApi.detect(imageFile.absolutePath, albums)
                     showGeminiResult(objects)
                     return@launch
                 } catch (e: Exception) {
+                    Log.w(TAG, "Gemini lỗi, chuyển sang ML Kit", e)
                     fallbackReason = "Gemini chưa phản hồi được (${e.message}). Đã chuyển sang nhận diện offline."
                 }
             }
@@ -248,8 +261,10 @@ class ScanViewModel(
     private fun isOnline(): Boolean {
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        // Chỉ cần mạng có khả năng ra Internet. Không đòi VALIDATED vì máy ảo / Wi-Fi trường
+        // hay không qua được bước kiểm tra của Android dù vẫn vào mạng bình thường.
+        // Nếu thật sự không có mạng thì lời gọi Gemini sẽ lỗi và tự chuyển sang ML Kit.
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     /** Nhắc người dùng tự nhập nghĩa còn thiếu */
@@ -257,7 +272,9 @@ class ScanViewModel(
         val missing = _state.value.items.count { it.vietnamese.isBlank() }
         if (missing > 0) {
             _state.update {
-                it.copy(message = "Có $missing từ chưa dịch được (không có mạng). Bấm ✎ để tự nhập nghĩa.")
+                val warn = "Có $missing từ chưa dịch được (không có mạng). Bấm ✎ để tự nhập nghĩa."
+                // Giữ lại lý do không dùng được Gemini (nếu có), không ghi đè mất
+                it.copy(message = listOfNotNull(it.message?.takeIf { m -> m.isNotBlank() }, warn).joinToString("\n"))
             }
         }
     }
@@ -265,7 +282,7 @@ class ScanViewModel(
     fun toggleItem(english: String) = updateItem(english) { it.copy(selected = !it.selected) }
 
     fun updateMeaning(english: String, meaning: String) =
-        updateItem(english) { it.copy(vietnamese = meaning.trim(), selected = true, loading = false) }
+        updateItem(english) { it.copy(vietnamese = meaning.trim(), selected = true, loading = false, edited = true) }
 
     private fun updateItem(english: String, transform: (ScanItem) -> ScanItem) {
         _state.update { s -> s.copy(items = s.items.map { if (it.english == english) transform(it) else it }) }
@@ -302,6 +319,7 @@ class ScanViewModel(
         val createdNames = mutableListOf<String>()
         val addedPerDeck = mutableMapOf<Int, Pair<String, Int>>()
         var duplicated = 0
+        var needCheck = 0
 
         suspend fun deckIdOf(target: AlbumTarget): Int {
             target.deckId?.let { return it }
@@ -325,8 +343,15 @@ class ScanViewModel(
                 duplicated++
                 return@forEach
             }
+            // Từ Gemini nhận diện đã có đủ nghĩa + phiên âm và người dùng không sửa -> không cần kiểm tra lại.
+            // Chỉ kiểm tra từ quét bằng ML Kit (offline), từ bị sửa tay hoặc còn thiếu thông tin.
+            val verified = s.source == ScanSource.GEMINI && !item.edited &&
+                item.vietnamese.isNotBlank() && item.ipa.isNotBlank()
+            if (!verified) needCheck++
             wordRepository.insertWord(
-                WordEntity(
+                verified = verified,
+                notify = false,
+                word = WordEntity(
                     deckId = deckId,
                     englishWord = item.english,
                     ipa = item.ipa,
@@ -339,6 +364,9 @@ class ScanViewModel(
             val (name, count) = addedPerDeck[deckId] ?: (target.name to 0)
             addedPerDeck[deckId] = name to count + 1
         }
+
+        // Báo kiểm tra 1 lần cho cả lượt lưu, không phải mỗi từ một lần
+        if (needCheck > 0) WordSaveEvents.notifySaved()
 
         val main = addedPerDeck.maxByOrNull { it.value.second }
         return SaveSummary(
@@ -357,6 +385,7 @@ class ScanViewModel(
     }
 
     companion object {
+        private const val TAG = "ScanViewModel"
         private const val MIN_CONFIDENCE = 0.6f
         private const val MAX_RESULTS = 6
         private const val MODEL_DOWNLOAD_TIMEOUT_MS = 8_000L
