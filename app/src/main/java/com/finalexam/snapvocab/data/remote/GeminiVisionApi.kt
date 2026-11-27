@@ -2,6 +2,7 @@ package com.finalexam.snapvocab.data.remote
 
 import android.graphics.Bitmap
 import android.util.Base64
+import android.util.Log
 import com.finalexam.snapvocab.utils.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,8 +53,15 @@ class GeminiVisionApi(private val apiKey: String) {
         val exampleVietnameseForMeaning: String
     )
 
-    /** Lỗi khi gọi Gemini. canTryNextModel = true nghĩa là thử model khác có thể thành công */
-    class GeminiException(message: String, val canTryNextModel: Boolean) : IOException(message)
+    /**
+     * Lỗi khi gọi Gemini. canTryNextModel = true nghĩa là thử model khác có thể thành công.
+     * timedOut = true: Gemini đã nhận yêu cầu nhưng trả lời quá chậm -> chỉ thử tiếp các model flash-lite (nhanh hơn)
+     */
+    class GeminiException(
+        message: String,
+        val canTryNextModel: Boolean,
+        val timedOut: Boolean = false
+    ) : IOException(message)
 
     val isConfigured: Boolean get() = apiKey.isNotBlank()
 
@@ -157,12 +165,20 @@ class GeminiVisionApi(private val apiKey: String) {
     private fun generate(parts: JSONArray, schema: JSONObject): String {
         if (!isConfigured) throw GeminiException("Chưa cấu hình GEMINI_API_KEY", false)
         var lastError: GeminiException? = null
+        var onlyLite = false
         for ((model, thinkingLevel) in MODELS) {
+            // Model vừa rồi bị timeout: bỏ qua các model flash thường, chỉ thử flash-lite
+            if (onlyLite && !model.contains("lite")) continue
+            val start = System.currentTimeMillis()
             try {
-                return call(model, buildRequest(parts, schema, thinkingLevel).toString())
+                val text = call(model, buildRequest(parts, schema, thinkingLevel).toString())
+                Log.d(TAG, "$model trả lời sau ${System.currentTimeMillis() - start} ms")
+                return text
             } catch (e: GeminiException) {
+                Log.w(TAG, "$model lỗi sau ${System.currentTimeMillis() - start} ms: ${e.message}")
                 lastError = e
                 if (!e.canTryNextModel) throw e
+                if (e.timedOut) onlyLite = true
             }
         }
         throw lastError ?: GeminiException("Gemini không phản hồi", false)
@@ -172,12 +188,25 @@ class GeminiVisionApi(private val apiKey: String) {
         val connection = (URL("$BASE_URL$model:generateContent").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
-            readTimeout = 25_000
+            // flash-lite nhẹ, thường trả lời nhanh: chỉ chờ 15 giây; model flash thường chờ 25 giây
+            readTimeout = readTimeoutOf(model)
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("x-goog-api-key", apiKey)
         }
 
+        // Bước 1: kết nối. Timeout ở đây là do MẠNG (không tới được máy chủ Google), đổi model cũng vô ích
+        try {
+            connection.connect()
+        } catch (e: SocketTimeoutException) {
+            connection.disconnect()
+            throw GeminiException("Không kết nối được tới Gemini sau 10 giây (mạng yếu hoặc bị chặn)", false)
+        } catch (e: Exception) {
+            connection.disconnect()
+            throw GeminiException("Không kết nối được Gemini: ${e.message}", false)
+        }
+
+        // Bước 2: gửi ảnh và chờ trả lời. Timeout ở đây là do Gemini xử lý quá chậm
         try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
@@ -197,7 +226,10 @@ class GeminiVisionApi(private val apiKey: String) {
         } catch (e: GeminiException) {
             throw e
         } catch (e: SocketTimeoutException) {
-            throw GeminiException("Gemini phản hồi quá lâu (timeout)", false)
+            throw GeminiException(
+                "$model trả lời quá ${readTimeoutOf(model) / 1000} giây (timeout)",
+                canTryNextModel = true, timedOut = true
+            )
         } catch (e: Exception) {
             throw GeminiException("Không kết nối được Gemini: ${e.message}", false)
         } finally {
@@ -375,6 +407,12 @@ class GeminiVisionApi(private val apiKey: String) {
     }
 
     companion object {
+        private const val TAG = "GeminiVisionApi"
+        private const val READ_TIMEOUT_MS = 25_000
+        private const val LITE_READ_TIMEOUT_MS = 15_000
+
+        private fun readTimeoutOf(model: String) =
+            if (model.contains("lite")) LITE_READ_TIMEOUT_MS else READ_TIMEOUT_MS
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
 
         /**
