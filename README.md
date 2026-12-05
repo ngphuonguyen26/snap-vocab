@@ -6,8 +6,6 @@
 
 ## ✨ Chức năng
 
-### Đã hoàn thành
-
 **Tài khoản**
 - Đăng ký, đăng nhập bằng email và mật khẩu; quên mật khẩu qua email.
 - Đăng nhập bằng Google.
@@ -35,12 +33,6 @@
 **Đồng bộ**
 - Mọi thay đổi khi đã đăng nhập được xếp vào hàng đợi và đồng bộ lên Firestore khi có mạng, đúng thứ tự.
 - Xóa mềm để việc xóa cũng được đồng bộ sang máy khác.
-
-### Đang hoàn thiện
-- Theo dõi tiến độ học tập chi tiết.
-- Đồng bộ ảnh của từ sang máy khác (cần gói Blaze của Firebase).
-- Gộp thay đổi theo từng trường khi hai máy cùng sửa một từ.
-- Bổ sung test case giao diện và chạy trên máy thật.
 
 ## 🛠 Công nghệ sử dụng
 
@@ -73,29 +65,6 @@ Repository ── cổng duy nhất tới dữ liệu
 
 - Dữ liệu đi xuống bằng lời gọi hàm, đi ngược lên bằng Flow nên danh sách tự cập nhật khi dữ liệu thay đổi.
 - Khi ghi dữ liệu, Room và `pending_ops` được ghi cùng một transaction.
-
-## 🗄 Mô hình dữ liệu (Room)
-
-```mermaid
-erDiagram
-    profiles ||--o{ decks : "sở hữu"
-    decks ||--o{ words : "chứa"
-    decks ||--o{ quiz_results : "có kết quả"
-    profiles ||--o{ pending_ops : "phát sinh"
-```
-
-| Bảng | Chức năng |
-|---|---|
-| `profiles` | Thông tin tài khoản (uid, tên, email, cách đăng nhập, mốc đồng bộ gần nhất) |
-| `decks` | Bộ từ vựng |
-| `words` | Từ vựng: từ tiếng Anh, nghĩa, phiên âm, ví dụ, ảnh, cờ `needsCheck` |
-| `quiz_results` | Kết quả mỗi lần làm quiz |
-| `pending_ops` | Hàng đợi thay đổi chưa gửi lên Firestore |
-
-Các quy ước chung:
-- Mọi bảng có `ownerId`, mỗi tài khoản có dữ liệu riêng; chế độ Khách dùng `ownerId = "guest"`.
-- `uuid` là id của document trên Firestore; `updatedAt` và `isDeleted` phục vụ đồng bộ và xóa mềm.
-- Khi hai máy cùng sửa một từ, bản có `updatedAt` mới hơn được giữ lại.
 
 ## 📁 Cấu trúc thư mục
 
@@ -157,14 +126,7 @@ Chế độ **Khách** không cần Firebase, nên có thể chạy thử các c
 - **Giao diện:** XML (ViewBinding, Material 3)
 - **Kiến trúc:** MVVM, offline-first
 - **Cơ sở dữ liệu:** Room Database (SQLite) và Cloud Firestore
-- **Application ID:** `com.finalexam.snapvocab`
-- **Môn học:** Lập trình di động
-- **Nhóm thực hiện:** Lê Xuân Nam, Nguyễn Phương Uyên (24T_Nhat2)
-- **Giảng viên hướng dẫn:** Lê Minh Trí
 
-## 👨‍💻 Trạng thái phát triển
-
-SnapVocab đang ở giai đoạn kiểm thử và hoàn thiện. Các chức năng quản lý tài khoản, bộ từ vựng, từ vựng, Scan, flashcard, quiz và đồng bộ đã được triển khai. 
 ---
 
 *SnapVocab – Learn vocabulary, one word at a time.*
