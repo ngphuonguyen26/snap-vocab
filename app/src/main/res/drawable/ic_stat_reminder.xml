@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon nhỏ trên thanh thông báo (một màu, theo logo rùa nháy mắt) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.3158"
+        android:scaleY="0.3158"
+        android:translateX="-5.05"
+        android:translateY="-5.05">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M21,60 Q21,25 54,23 Q87,25 87,60 Z M54.00,32.88 L60.50,36.44 L60.50,43.56 L54.00,47.12 L47.50,43.56 L47.50,36.44 Z M36.50,44.25 L40.83,46.62 L40.83,51.38 L36.50,53.75 L32.17,51.38 L32.17,46.62 Z M71.50,44.25 L75.83,46.62 L75.83,51.38 L71.50,53.75 L67.17,51.38 L67.17,46.62 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M35,71 a19,15.5 0 1,0 38,0 a19,15.5 0 1,0 -38,0 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.5" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M24,73 Q22,85 31,87 Q40,88 41,80 Q40,72 33,70 Q26,69 24,73 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M84,73 Q86,85 77,87 Q68,88 67,80 Q68,72 75,70 Q82,69 84,73 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M42.1,67.5 a3.9,4.7 0 1,0 7.8,0 a3.9,4.7 0 1,0 -7.8,0 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M57.5,68.5 Q62,63.5 66.5,68.5"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.5" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M48,75.5 Q54,81.5 60,75.5"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.5" />
+    </group>
+</vector>

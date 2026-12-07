@@ -1,7 +1,6 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.SnapVocab" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
-    </style>
+<resources>
+    <!-- Dark mode không cần khai báo lại theme ở đây:
+         Base.Theme.SnapVocab (values/themes.xml) dùng @color/sv_* và @bool/sv_light_system_bars,
+         Android tự lấy bản tối trong values-night/colors.xml và values-night/bools.xml.
+         Muốn chỉnh màu tối -> sửa values-night/colors.xml. -->
 </resources>

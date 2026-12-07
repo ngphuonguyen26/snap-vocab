@@ -1,131 +1,92 @@
 # SnapVocab 📚
 
-**SnapVocab** là ứng dụng Android giúp học từ vựng tiếng Anh: chụp ảnh đồ vật để lấy từ và nghĩa, lưu vào các bộ từ vựng cá nhân, rồi ôn tập bằng flashcard và quiz.
+**SnapVocab** là ứng dụng Android hỗ trợ người dùng quản lý và học từ vựng tiếng Anh thông qua các bộ từ vựng cá nhân.
 
-Ứng dụng viết bằng Kotlin trên Android Studio, theo kiến trúc **MVVM** và nguyên tắc **offline-first**: dữ liệu luôn được ghi vào Room trên máy trước, có mạng thì mới đồng bộ lên Firebase. Vì vậy ứng dụng vẫn dùng được khi mất kết nối.
+Ứng dụng được phát triển bằng Kotlin trên Android Studio, sử dụng Room Database để lưu trữ dữ liệu cục bộ và áp dụng kiến trúc MVVM nhằm tổ chức mã nguồn rõ ràng, dễ bảo trì và mở rộng.
 
 ## ✨ Chức năng
 
-**Tài khoản**
-- Đăng ký, đăng nhập bằng email và mật khẩu; quên mật khẩu qua email.
-- Đăng nhập bằng Google.
-- Chế độ **Khách**: dùng ngay không cần tài khoản, dữ liệu chỉ lưu trên máy. Khi đăng nhập có thể gộp dữ liệu Khách vào tài khoản.
-- Dữ liệu tách riêng theo từng tài khoản; đăng xuất thì xóa dữ liệu tài khoản trên máy, giữ nguyên dữ liệu Khách.
+### Đã hoàn thành
+- **Quét camera bằng AI**: chụp hoặc chọn ảnh từ thư viện, ML Kit Image Labeling nhận diện vật thể (chạy trên máy, miễn phí), gợi ý từ tiếng Anh kèm độ tin cậy.
+- **Dịch & tra từ tự động**: nghĩa tiếng Việt (ML Kit Translation offline, dự phòng bằng MyMemory API), phiên âm IPA và câu ví dụ (Free Dictionary API).
+- **Phát âm** từ tiếng Anh bằng Text-To-Speech.
+- **Bộ thẻ**: tạo / sửa / xóa, chọn biểu tượng, tìm kiếm, lọc Tất cả / Cần ôn / Đã thuộc, thống kê số từ.
+- **Từ vựng**: thêm / sửa / xóa, chống trùng từ trong cùng bộ, kiểm tra dữ liệu đầu vào, lưu kèm ảnh đã chụp.
+- **Flashcard**: lật thẻ, đánh dấu Đã thuộc / Chưa thuộc, tổng kết cuối lượt, ôn lại từ chưa thuộc.
+- **Trang chủ**: tiến độ học, từ vừa khám phá, thanh điều hướng 5 tab theo Figma.
+- Lưu trữ cục bộ bằng Room (có migration v1 → v2).
 
-**Bộ từ vựng và từ vựng**
-- Tạo, xem, sửa, xóa bộ từ vựng (có chặn để trống tên và trùng tên).
-- Thêm, xem, sửa, xóa từ vựng trong từng bộ (kiểm tra thiếu bộ thẻ, thiếu nghĩa, ký tự không hợp lệ, từ trùng).
-- Tìm kiếm từ theo tiếng Anh hoặc tiếng Việt, không phân biệt hoa thường.
-- Gộp các thẻ trùng ở nhiều bộ.
-- Tự kiểm tra nghĩa và phiên âm khi có mạng; từ thêm lúc offline được đánh dấu cần kiểm tra.
-
-**Scan và phân loại**
-- Chụp hoặc chọn ảnh đồ vật để nhận diện từ tiếng Anh kèm nghĩa (Gemini khi có mạng, ML Kit khi offline).
-- Tự phân loại từ vào album và gợi ý bộ thẻ phù hợp.
-
-**Học và ôn tập**
-- Flashcard, đánh dấu “Đã thuộc”.
-- Quiz tùy chọn: 1 đến 50 câu, giới hạn 5 đến 30 giây mỗi câu.
-- Phát âm bằng Text-to-Speech; hiệu ứng và âm thanh theo kết quả.
-- Nhắc học hằng ngày bằng thông báo (không nhắc nếu hôm nay đã ôn).
-- Giao diện Sáng, Tối hoặc theo hệ thống.
-
-**Đồng bộ**
-- Mọi thay đổi khi đã đăng nhập được xếp vào hàng đợi và đồng bộ lên Firestore khi có mạng, đúng thứ tự.
-- Xóa mềm để việc xóa cũng được đồng bộ sang máy khác.
+### Đang phát triển
+- Đăng nhập / đăng ký, hồ sơ cá nhân.
+- Quiz trắc nghiệm, thống kê tiến độ theo ngày.
 
 ## 🛠 Công nghệ sử dụng
 
-| Nhóm | Công nghệ | Mục đích |
-|---|---|---|
-| Ngôn ngữ, giao diện | Kotlin, XML, ViewBinding, Material 3 | Ngôn ngữ lập trình và giao diện (có chế độ tối) |
-| Kiến trúc | MVVM, ViewModel, Repository | Tách giao diện, trạng thái và dữ liệu |
-| Bất đồng bộ | Kotlin Coroutines, Flow, StateFlow | Xử lý nền, giao diện tự cập nhật khi dữ liệu đổi |
-| Lưu trữ cục bộ | Room (SQLite), SharedPreferences | Dữ liệu từ vựng và cài đặt nhỏ |
-| Chạy nền | WorkManager | Đồng bộ khi có mạng, nhắc học hằng ngày |
-| Tài khoản, đám mây | Firebase Authentication, Cloud Firestore | Đăng nhập (email, Google) và đồng bộ dữ liệu |
-| AI và API | Gemini, ML Kit, Free Dictionary | Nhận diện ảnh, dịch offline, phiên âm và ví dụ |
-| Phần cứng | CameraX, Text-to-Speech, SoundPool | Chụp ảnh, phát âm, âm thanh hiệu ứng |
-| Giao diện danh sách | RecyclerView | Hiển thị danh sách |
+| Công nghệ | Mục đích |
+|---|---|
+| Kotlin + XML (ViewBinding) | Ngôn ngữ và giao diện |
+| Material 3 | Thành phần giao diện (card, chip, text field, bottom nav) |
+| Room / SQLite | Lưu trữ cục bộ |
+| MVVM (ViewModel + Repository) | Kiến trúc |
+| Kotlin Coroutines & Flow | Xử lý bất đồng bộ, dữ liệu phản ứng |
+| CameraX | Xem trước và chụp ảnh |
+| ML Kit Image Labeling | AI nhận diện vật thể trên thiết bị |
+| ML Kit Translation | Dịch Anh → Việt offline |
+| Free Dictionary API | Phiên âm IPA, ví dụ (gọi API qua HttpURLConnection) |
+| MyMemory Translation API | Dịch dự phòng khi chưa có model offline |
+| TextToSpeech | Phát âm |
 
-## 🏗 Kiến trúc
-
-```text
-View (Activity / Fragment)
-   │  quan sát StateFlow
-   ▼
-ViewModel ── kiểm tra dữ liệu nhập, giữ trạng thái
-   │  gọi bằng coroutine
-   ▼
-Repository ── cổng duy nhất tới dữ liệu
-   │
-   ├── Room (dữ liệu chính) + pending_ops (hàng đợi đồng bộ)
-   └── SyncWorker ⇄ Firestore   ·   Firebase Auth   ·   API
-```
-
-- Dữ liệu đi xuống bằng lời gọi hàm, đi ngược lên bằng Flow nên danh sách tự cập nhật khi dữ liệu thay đổi.
-- Khi ghi dữ liệu, Room và `pending_ops` được ghi cùng một transaction.
-
-## 📁 Cấu trúc thư mục
+## 🏗 Cấu trúc thư mục
 
 ```text
 com.finalexam.snapvocab
-│
 ├── data
-│   ├── local
-│   │   ├── entity        # Entity của Room
-│   │   └── dao           # DAO truy vấn dữ liệu
-│   └── repository        # Cổng truy cập dữ liệu
-│
+│   ├── local        (entity, dao, model, SnapVocabDatabase, DatabaseProvider)
+│   ├── remote       (DictionaryApi, TranslateApi)
+│   ├── repository   (DeckRepository, WordRepository)
+│   └── ServiceLocator.kt
 ├── ui
-│   ├── auth              # Splash, đăng nhập, đăng ký
-│   ├── camera            # Scan ảnh
-│   ├── deck              # Bộ từ vựng
-│   ├── home              # Màn hình chính
-│   ├── profile           # Hồ sơ, cài đặt
-│   ├── progress          # Tiến độ học tập
-│   ├── quiz              # Flashcard, quiz
-│   └── wordbook          # Sổ từ
-│
-├── viewmodel             # ViewModel của từng nhóm màn hình
-│
-├── utils                 # Hàm và lớp tiện ích
-│
-└── MainActivity.kt
+│   ├── camera       (ScanActivity – quét ảnh)
+│   ├── common       (Nav, Dialogs, BottomNavHelper)
+│   ├── deck         (danh sách bộ thẻ)
+│   ├── flashcard    (ôn tập)
+│   ├── home         (trang chủ)
+│   └── wordbook     (từ trong bộ thẻ, thêm/sửa từ)
+├── utils            (ImageUtils, Speaker, FlowExt, TaskExt, SaveResult)
+├── viewmodel        (Home, Deck, Word, WordEditor, Flashcard, Scan + AppViewModelFactory)
+└── MainActivity.kt  (màn khởi động)
 ```
 
 ## 🚀 Cài đặt và chạy ứng dụng
 
-1. Cài đặt Android Studio.
+1. Cài Android Studio bản mới (project dùng AGP 9.3, Gradle 9.5, compileSdk 37; Gradle tự tải JDK 17).
 2. Clone repository:
 
 ```bash
 git clone https://github.com/USERNAME/SnapVocab.git
 ```
 
-3. Mở project bằng Android Studio, chờ Gradle Sync hoàn tất.
-4. Cấu hình Firebase (cần cho đăng nhập và đồng bộ):
-   - Tạo project trên [Firebase Console](https://console.firebase.google.com/), thêm ứng dụng Android với Application ID `com.finalexam.snapvocab`.
-   - Thêm **SHA-1** của khóa debug (chạy `./gradlew signingReport`).
-   - Bật đăng nhập **Email/Mật khẩu** và **Google** trong Authentication.
-   - Tạo **Cloud Firestore** và đặt quy tắc để mỗi người dùng chỉ đọc, ghi dữ liệu của mình.
-   - Tải `google-services.json` và đặt vào thư mục `app/`.
-5. Khai báo khóa **GEMINI_API_KEY** để dùng tính năng nhận diện ảnh bằng Gemini (không có khóa thì Scan chỉ dùng được ML Kit offline).
-6. Kết nối thiết bị Android hoặc mở Emulator, nhấn **Run**.
+3. Mở project bằng Android Studio.
+4. Chờ Gradle Sync hoàn tất.
+5. Kết nối thiết bị Android hoặc khởi chạy Emulator.
+6. Nhấn **Run** để chạy ứng dụng.
+7. Lần quét đầu tiên cần Internet để tải model dịch và gọi API từ điển. Trên máy ảo, camera sau hiển thị một phòng khách ảo để thử quét.
 
-> Thay `USERNAME` bằng tên tài khoản GitHub của bạn. Không đưa `google-services.json` và khóa API lên repository công khai.
-
-Chế độ **Khách** không cần Firebase, nên có thể chạy thử các chức năng quản lý từ vựng ngay cả khi chưa cấu hình.
-
+Thay `USERNAME` bằng tên tài khoản GitHub của bạn.
 
 ## 📱 Thông tin dự án
 
 - **Tên dự án:** SnapVocab
 - **Nền tảng:** Android
 - **Ngôn ngữ:** Kotlin
-- **Giao diện:** XML (ViewBinding, Material 3)
-- **Kiến trúc:** MVVM, offline-first
-- **Cơ sở dữ liệu:** Room Database (SQLite) và Cloud Firestore
+- **Giao diện:** XML
+- **Kiến trúc:** MVVM
+- **Cơ sở dữ liệu:** Room Database
+- **Application ID:** `com.finalexam.snapvocab`
+
+## 👨‍💻 Trạng thái phát triển
+
+SnapVocab hiện đang trong quá trình phát triển. Các chức năng quản lý bộ từ và từ vựng đã được triển khai. Những chức năng học tập và thống kê sẽ tiếp tục được hoàn thiện trong các giai đoạn tiếp theo.
 
 ---
 

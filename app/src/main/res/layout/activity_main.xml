@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/sv_background"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,22 +22,12 @@
             android:gravity="center"
             android:layout_marginTop="24dp">
 
-            <TextView
+            <ImageView
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:gravity="center"
-                android:background="@drawable/bg_primary_button"
-                android:text="◎"
-                android:textColor="@color/white"
-                android:textSize="30sp"/>
+                android:contentDescription="SnapVocab"
+                android:src="@drawable/ic_app_logo" />
 
-
-            <Button
-                android:id="@+id/btnDecks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="16dp"
-                android:text="My Vocabulary Decks" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -72,7 +63,7 @@
                 android:paddingHorizontal="24dp"
                 android:paddingVertical="10dp"
                 android:text="♫  cup"
-                android:textColor="@color/white"
+                android:textColor="@color/sv_on_primary"
                 android:textSize="18sp"
                 android:textStyle="bold"/>
 
@@ -104,6 +95,15 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"/>
+
+        <!-- Vào Trang chủ -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStart"
+            style="@style/Widget.SnapVocab.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Bắt đầu khám phá" />
 
         <!-- Loading indicator -->
         <View

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Nút chính màu teal, bo góc 14dp như Figma -->
+    <style name="Widget.SnapVocab.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="Widget.SnapVocab.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="strokeColor">@color/sv_border</item>
+    </style>
+
+    <style name="Widget.SnapVocab.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="backgroundTint">@color/sv_mint</item>
+        <item name="android:textColor">@color/sv_primary</item>
+    </style>
+
+    <style name="Widget.SnapVocab.Button.Danger" parent="Widget.SnapVocab.Button">
+        <item name="backgroundTint">@color/sv_danger</item>
+        <item name="android:textColor">@color/sv_on_danger</item>
+        <item name="iconTint">@color/sv_on_danger</item>
+    </style>
+
+    <style name="Widget.SnapVocab.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- Chip lọc: chọn = nền teal chữ trắng, không chọn = nền mint chữ teal -->
+    <style name="Widget.SnapVocab.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipCornerRadius">20dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Widget.SnapVocab.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/sv_primary</item>
+        <item name="boxBackgroundColor">@color/sv_surface</item>
+    </style>
+
+    <style name="Widget.SnapVocab.TextInput.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/sv_primary</item>
+        <item name="boxBackgroundColor">@color/sv_surface</item>
+    </style>
+
+    <style name="Widget.SnapVocab.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="strokeColor">@color/sv_border</item>
+        <item name="cardBackgroundColor">@color/sv_surface</item>
+    </style>
+
+    <!-- Chữ -->
+    <style name="TextAppearance.SnapVocab.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/sv_text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="TextAppearance.SnapVocab.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">@color/sv_text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Nút icon tròn trên thanh tiêu đề -->
+    <style name="Widget.SnapVocab.IconButton" parent="Widget.Material3.Button.IconButton">
+        <item name="iconTint">@color/sv_text_primary</item>
+        <item name="iconSize">24dp</item>
+    </style>
+
+    <style name="ShapeAppearance.SnapVocab.Thumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+</resources>

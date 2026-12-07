@@ -1,0 +1,541 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sv_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Thanh tiêu đề -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBack"
+            style="@style/Widget.SnapVocab.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Quay lại"
+            app:icon="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/txtQuizTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:textColor="@color/sv_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            tools:text="Chọn nghĩa đúng" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClose"
+            style="@style/Widget.SnapVocab.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Thoát"
+            app:icon="@drawable/ic_close" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ===== Câu hỏi ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutQuestion"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/txtQuestionNo"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/sv_primary"
+                        android:textStyle="bold"
+                        tools:text="Câu 3 / 10" />
+
+                    <TextView
+                        android:id="@+id/txtTimer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/sv_text_secondary"
+                        tools:text="00:42" />
+                </LinearLayout>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progressQuiz"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:indicatorColor="@color/sv_primary"
+                    app:trackColor="@color/sv_mint"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="8dp" />
+
+                <!-- Thời gian còn lại của câu hiện tại (chỉ hiện khi có giới hạn) -->
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progressTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:max="1000"
+                    android:visibility="gone"
+                    app:indicatorColor="@color/sv_primary"
+                    app:trackColor="@color/sv_surface_variant"
+                    app:trackCornerRadius="2dp"
+                    app:trackThickness="4dp"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/txtPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="center"
+                    android:textColor="@color/sv_text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="Từ này có nghĩa là gì?" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardQuestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="@color/sv_mint"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="110dp"
+                        android:orientation="horizontal"
+                        android:padding="18dp">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSpeakWord"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_white_circle"
+                            android:contentDescription="Phát âm"
+                            app:backgroundTint="@null"
+                            app:icon="@drawable/ic_volume"
+                            app:iconTint="@color/sv_primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/txtQuestionWord"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/sv_text_primary"
+                                android:textSize="32sp"
+                                android:textStyle="bold"
+                                tools:text="cup" />
+
+                            <TextView
+                                android:id="@+id/txtQuestionSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/sv_text_secondary"
+                                android:textSize="14sp"
+                                tools:text="/kʌp/" />
+                        </LinearLayout>
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/imgQuestion"
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.SnapVocab.Thumb" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 4 đáp án A-D (thêm bằng code) -->
+                <LinearLayout
+                    android:id="@+id/layoutOptions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+
+                <!-- Chế độ Điền từ -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilTyped"
+                    style="@style/Widget.SnapVocab.TextInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:hint="Gõ từ tiếng Anh"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/edtTyped"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="text|textNoSuggestions"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Phản hồi sau khi xác nhận: linh vật Rùa vui / buồn -->
+                <LinearLayout
+                    android:id="@+id/layoutFeedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:visibility="gone"
+                    tools:background="@drawable/bg_tip"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        android:id="@+id/imgFeedbackMascot"
+                        android:layout_width="66dp"
+                        android:layout_height="55dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/mascot_turtle_happy" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/txtFeedback"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="Chính xác!" />
+
+                        <TextView
+                            android:id="@+id/txtFeedbackSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            tools:text="Đúng 3 câu liên tiếp, giỏi quá!"
+                            tools:visibility="visible" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===== Kết quả ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutResult"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingBottom="20dp">
+
+                <!-- Cú ở màn kết quả: vui (pháo hoa) hoặc buồn (sọc buồn + vòng xoáy trên đầu) -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="170dp">
+
+                    <ImageView
+                        android:id="@+id/imgResultMascot"
+                        android:layout_width="120dp"
+                        android:layout_height="120dp"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/mascot_owl" />
+
+                    <com.finalexam.snapvocab.ui.common.GloomView
+                        android:id="@+id/gloom"
+                        android:layout_width="150dp"
+                        android:layout_height="105dp"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_marginTop="52dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/imgSwirl"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_marginTop="26dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_swirl"
+                        android:visibility="gone"
+                        app:tint="@color/sv_text_secondary" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/txtResultTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:textColor="@color/sv_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    tools:text="Bạn làm tốt lắm!" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Thêm một bước nhỏ để tiếng Anh tự nhiên hơn."
+                    android:textColor="@color/sv_text_secondary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    app:cardBackgroundColor="@color/sv_mint"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <FrameLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content">
+
+                            <com.google.android.material.progressindicator.CircularProgressIndicator
+                                android:id="@+id/progressResult"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:indicatorColor="@color/sv_primary"
+                                app:indicatorSize="104dp"
+                                app:trackColor="@color/sv_surface"
+                                app:trackThickness="9dp" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/txtPercent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/sv_primary"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold"
+                                    tools:text="80%" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="chính xác"
+                                    android:textColor="@color/sv_text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="20dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/txtScore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/sv_text_primary"
+                                android:textSize="24sp"
+                                android:textStyle="bold"
+                                tools:text="8 / 10" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="câu trả lời đúng"
+                                android:textColor="@color/sv_text_secondary"
+                                android:textSize="12sp" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_timer"
+                                    app:tint="@color/sv_primary" />
+
+                                <TextView
+                                    android:id="@+id/txtElapsed"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:textColor="@color/sv_text_primary"
+                                    tools:text="02:36" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_lightbulb"
+                        app:tint="@color/sv_primary" />
+
+                    <TextView
+                        android:id="@+id/txtResultNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/sv_text_secondary"
+                        android:textSize="13sp"
+                        tools:text="8 từ đã được củng cố. Cùng xem lại 2 từ còn nhầm nhé." />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtNeedReview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:textColor="@color/sv_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="Cần ôn thêm (2)" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvWrong"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRetryWrong"
+                    style="@style/Widget.SnapVocab.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    app:icon="@drawable/ic_refresh"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/sv_on_primary"
+                    tools:text="Ôn lại 2 từ chưa đúng" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGoHome"
+                    style="@style/Widget.SnapVocab.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Về trang chủ"
+                    app:icon="@drawable/ic_home"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/sv_primary" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Nứt màn hình khi trả lời sai hoặc hết giờ -->
+        <com.finalexam.snapvocab.ui.common.CrackView
+            android:id="@+id/crack"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+
+        <!-- Pháo giấy khi đạt từ 80% trở lên -->
+        <com.finalexam.snapvocab.ui.common.ConfettiView
+            android:id="@+id/confetti"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <!-- Nút xác nhận / câu tiếp theo -->
+    <LinearLayout
+        android:id="@+id/layoutBottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingBottom="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSubmit"
+            style="@style/Widget.SnapVocab.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Xác nhận đáp án"
+            app:icon="@drawable/ic_arrow_forward"
+            app:iconGravity="textStart"
+            app:iconTint="@color/sv_on_primary" />
+
+        <TextView
+            android:id="@+id/txtSubmitHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textColor="@color/sv_text_secondary"
+            android:textSize="12sp"
+            tools:text="Đã chọn B · Bạn có thể đổi trước khi xác nhận." />
+    </LinearLayout>
+</LinearLayout>

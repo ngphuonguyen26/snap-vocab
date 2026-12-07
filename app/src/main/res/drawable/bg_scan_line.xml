@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vạch quét chạy lên xuống trong khung khi AI đang nhận diện -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="0"
+        android:centerColor="#FF5FD4C3"
+        android:endColor="#005FD4C3"
+        android:startColor="#005FD4C3" />
+    <corners android:radius="2dp" />
+</shape>
